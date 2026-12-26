@@ -3,6 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#065f46" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="School Manager" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>School Management System (Offline + Cloud Sync)</title>
   <style>
     :root {
@@ -821,6 +830,7 @@
                 </div>
                 <button type="submit" class="btn" style="width:100%;padding:11px;">Sign In</button>
               </form>
+              <button id="installAppButton" class="btn btn-outline" style="width:100%;margin-top:10px;" hidden>⬇ Install App</button>
             </div>
           </div>
         `;
@@ -828,6 +838,8 @@
           e.preventDefault();
           login(document.getElementById('loginUser').value, document.getElementById('loginPin').value);
         };
+        var installButton = document.getElementById('installAppButton');
+        if (installButton && window.smsInstallPrompt) installButton.hidden = false;
       }
 
       // Navigation
@@ -2476,6 +2488,7 @@
                 </div>
                 <div class="topbar-right">
                   <button id="syncPill" class="sync-pill" onclick="window.smsApp.pullFromFirebase(true)"></button>
+                  <button id="installAppButton" class="btn btn-outline btn-sm" hidden>⬇ Install</button>
                   <button class="btn-icon" onclick="window.smsApp.toggleTheme()" title="Toggle theme">${state.settings.theme === 'dark' ? '☀️' : '🌙'}</button>
                   <button class="btn btn-outline btn-sm" onclick="window.smsApp.logout()">🚪 Logout</button>
                 </div>
@@ -2491,6 +2504,8 @@
         else if (activeTab === 'notices') bindNoticeEvents();
         else if (activeTab === 'ledger') bindLedgerEvents();
         else if (activeTab === 'settings') bindSettingsEvents();
+        var installButton = document.getElementById('installAppButton');
+        if (installButton && window.smsInstallPrompt) installButton.hidden = false;
       }
 
       // Expose API
@@ -2507,6 +2522,39 @@
       // Init
       loadStateFromDB().then(() => render());
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (error) {
+          console.warn('Service worker registration failed:', error);
+        });
+      });
+    }
+
+    window.smsInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      window.smsInstallPrompt = event;
+      var button = document.getElementById('installAppButton');
+      if (button) button.hidden = false;
+    });
+
+    document.addEventListener('click', async function (event) {
+      if (!event.target.closest('#installAppButton')) return;
+      if (!window.smsInstallPrompt) return;
+      window.smsInstallPrompt.prompt();
+      await window.smsInstallPrompt.userChoice;
+      window.smsInstallPrompt = null;
+      var button = document.getElementById('installAppButton');
+      if (button) button.hidden = true;
+    });
+
+    window.addEventListener('appinstalled', function () {
+      window.smsInstallPrompt = null;
+      var button = document.getElementById('installAppButton');
+      if (button) button.hidden = true;
+    });
   </script>
 </body>
 </html>
