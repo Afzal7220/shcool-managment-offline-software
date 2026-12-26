@@ -570,7 +570,13 @@
 
       // Helpers
       const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const todayISO = () => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
       const curMonthName = () => new Date().toLocaleString('en-US', { month: 'long' });
       const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
       const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -664,13 +670,15 @@
             r.onerror = () => rej(r.error);
           });
         } catch (e) {}
-        if (!loaded) {
-          try {
-            const raw = localStorage.getItem(DB_NAME);
-            if (raw) loaded = JSON.parse(raw);
-          } catch (e) {}
-        }
-        if (loaded && typeof loaded === 'object') {
+        try {
+          const raw = localStorage.getItem(DB_NAME);
+          const localState = raw ? JSON.parse(raw) : null;
+          if (localState && typeof localState === 'object'
+            && (!loaded || Number(localState.updatedAt || 0) >= Number(loaded.updatedAt || 0))) {
+            loaded = localState;
+          }
+        } catch (e) {}
+        if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
           state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
           state.settings = Object.assign({}, DEFAULT_STATE.settings, loaded.settings || {});
           state.settings.firebase = Object.assign({}, DEFAULT_STATE.settings.firebase, (loaded.settings && loaded.settings.firebase) || {});
@@ -683,6 +691,7 @@
           if (!Array.isArray(state.users) || !state.users.length) {
             state.users = JSON.parse(JSON.stringify(DEFAULT_STATE.users));
           }
+          if (migrateLegacyFeePeriods()) await saveStateToDB(false);
         }
       }
 
@@ -752,6 +761,7 @@
           const remote = await res.json();
           if (remote && typeof remote === 'object' && (remote.updatedAt || 0) > (state.updatedAt || 0)) {
             state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), remote);
+            migrateLegacyFeePeriods();
             await saveStateToDB(false);
             if (currentUser) {
               const found = state.users.find(u => u.username === currentUser.username);
@@ -880,9 +890,44 @@
         return c ? Number(c.fee || 0) : 0;
       }
 
-      function getSessionYearPrefix() {
-        const match = String(state.settings.session || '').match(/\d{4}/);
+      function getSessionYearPrefix(session = state.settings.session) {
+        const match = String(session || '').match(/\d{4}/);
         return match ? match[0] : String(new Date().getFullYear());
+      }
+
+      function feePeriodKey(month, session = state.settings.session) {
+        const monthIndex = MONTHS.indexOf(month);
+        if (monthIndex < 0) return '';
+        const startYear = Number(getSessionYearPrefix(session));
+        const year = startYear + (monthIndex >= 9 ? 1 : 0);
+        const calendarMonth = (monthIndex + 3) % 12 + 1;
+        return `${year}-${String(calendarMonth).padStart(2, '0')}`;
+      }
+
+      function feePeriodKeys(fee) {
+        if (Array.isArray(fee.periodKeys)) return fee.periodKeys;
+        const date = String(fee.date || '').match(/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/);
+        const session = date
+          ? String(Number(date[1]) - (Number(date[2]) < 4 ? 1 : 0))
+          : state.settings.session;
+        return (fee.months || []).map(month => feePeriodKey(month, session)).filter(Boolean);
+      }
+
+      function migrateLegacyFeePeriods() {
+        let migrated = false;
+        if (!Array.isArray(state.fees)) return migrated;
+        state.fees.forEach(fee => {
+          if (!Array.isArray(fee.periodKeys)) {
+            fee.periodKeys = feePeriodKeys(fee);
+            migrated = true;
+          }
+        });
+        return migrated;
+      }
+
+      function hasPaidFeeMonth(fee, month) {
+        const periodKey = feePeriodKey(month);
+        return Boolean(periodKey && feePeriodKeys(fee).includes(periodKey));
       }
 
       function getNextAdmNo() {
@@ -892,7 +937,7 @@
           const m = String(s.admNo || '').match(/(\d+)$/);
           if (m) {
             const n = parseInt(m[1], 10);
-            if (n < 1000 && n > maxSeq) maxSeq = n;
+            if (n > maxSeq) maxSeq = n;
           }
         });
         return `ADM-${yr}-${String(maxSeq + 1).padStart(4, '0')}`;
@@ -905,7 +950,7 @@
           const m = String(f.receiptNo || '').match(/(\d+)$/);
           if (m) {
             const n = parseInt(m[1], 10);
-            if (n < 1000 && n > maxSeq) maxSeq = n;
+            if (n > maxSeq) maxSeq = n;
           }
         });
         return `RCP-${yr}-${String(maxSeq + 1).padStart(4, '0')}`;
@@ -1374,7 +1419,7 @@
       function renderFees() {
         const active = sortedStudents('');
         const curM = curMonthName();
-        const defaulters = active.filter(s => !state.fees.some(f => f.studentId === s.id && (f.months || []).includes(curM)));
+        const defaulters = active.filter(s => !state.fees.some(f => f.studentId === s.id && hasPaidFeeMonth(f, curM)));
         const clsOpts = state.settings.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         const stuOpts = active.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.className)} - ${fmtINR(classFee(s.className))}/mo)</option>`).join('');
 
@@ -1488,10 +1533,11 @@
         const wrap = document.getElementById('feeMonthsWrap');
         if (!wrap) return;
         const curM = curMonthName();
-        const paidSet = new Set();
-        state.fees.filter(f => f.studentId === stuId).forEach(f => (f.months || []).forEach(m => paidSet.add(m)));
+        const paidSet = new Set(state.fees
+          .filter(f => f.studentId === stuId)
+          .flatMap(feePeriodKeys));
         wrap.innerHTML = MONTHS.map(m => {
-          const isPaid = paidSet.has(m);
+          const isPaid = paidSet.has(feePeriodKey(m));
           return `<label style="display:inline-flex;align-items:center;gap:4px;font-weight:500;color:${isPaid ? 'var(--muted)' : 'var(--text)'};cursor:${isPaid ? 'not-allowed' : 'pointer'};text-decoration:${isPaid ? 'line-through' : 'none'};">
             <input type="checkbox" name="feeMonth" value="${m}" ${isPaid ? 'disabled' : (m === curM ? 'checked' : '')} style="width:auto;" /> ${m}${isPaid ? ' (Paid)' : ''}
           </label>`;
@@ -1545,7 +1591,7 @@
           const feeId = uid('f');
           const rec = {
             id: feeId, receiptNo, studentId: s.id, studentName: s.name, className: s.className,
-            months, transportFee, examFee, annualFee, discount: disc, amount,
+            months, periodKeys: months.map(feePeriodKey), transportFee, examFee, annualFee, discount: disc, amount,
             mode: document.getElementById('feeMode').value,
             date: document.getElementById('feeDate').value || todayISO()
           };
@@ -1581,7 +1627,7 @@
       }
 
       function queueDefaultersWA(month) {
-        const list = sortedStudents('').filter(s => !state.fees.some(f => f.studentId === s.id && (f.months || []).includes(month)));
+        const list = sortedStudents('').filter(s => !state.fees.some(f => f.studentId === s.id && hasPaidFeeMonth(f, month)));
         let added = 0;
         list.forEach(s => {
           if (!s.phone) return;
@@ -2151,6 +2197,7 @@
               const parsed = JSON.parse(reader.result);
               if (!parsed || !parsed.settings || !Array.isArray(parsed.students)) throw new Error('Invalid format');
               state = parsed;
+              migrateLegacyFeePeriods();
               await saveStateToDB();
               applyTheme();
               showToast('Backup restored successfully!');
@@ -2289,7 +2336,8 @@
           state.settings.address = document.getElementById('setAddr').value.trim();
           state.settings.phone = document.getElementById('setPhone').value.trim();
           state.settings.session = document.getElementById('setSession').value.trim();
-          await saveStateToDB();
+          const saved = await saveStateToDB();
+          if (!saved) return;
           showToast('School settings saved!');
           render();
         };
