@@ -64,6 +64,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body {
       margin: 0;
       padding: 0;
@@ -838,8 +839,7 @@
           e.preventDefault();
           login(document.getElementById('loginUser').value, document.getElementById('loginPin').value);
         };
-        var installButton = document.getElementById('installAppButton');
-        if (installButton && window.smsInstallPrompt) installButton.hidden = false;
+        if (window.smsRefreshInstallButton) window.smsRefreshInstallButton();
       }
 
       // Navigation
@@ -2504,8 +2504,7 @@
         else if (activeTab === 'notices') bindNoticeEvents();
         else if (activeTab === 'ledger') bindLedgerEvents();
         else if (activeTab === 'settings') bindSettingsEvents();
-        var installButton = document.getElementById('installAppButton');
-        if (installButton && window.smsInstallPrompt) installButton.hidden = false;
+        if (window.smsRefreshInstallButton) window.smsRefreshInstallButton();
       }
 
       // Expose API
@@ -2533,28 +2532,49 @@
     }
 
     window.smsInstallPrompt = null;
+    var standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    var fullscreenQuery = window.matchMedia('(display-mode: fullscreen)');
+    window.smsIsInstalled = function () {
+      return standaloneQuery.matches || fullscreenQuery.matches || navigator.standalone === true;
+    };
+    window.smsRefreshInstallButton = function () {
+      var button = document.getElementById('installAppButton');
+      if (button) button.hidden = window.smsIsInstalled() || !window.smsInstallPrompt;
+    };
+
     window.addEventListener('beforeinstallprompt', function (event) {
       event.preventDefault();
+      if (window.smsIsInstalled()) {
+        window.smsInstallPrompt = null;
+        window.smsRefreshInstallButton();
+        return;
+      }
       window.smsInstallPrompt = event;
-      var button = document.getElementById('installAppButton');
-      if (button) button.hidden = false;
+      window.smsRefreshInstallButton();
     });
 
     document.addEventListener('click', async function (event) {
       if (!event.target.closest('#installAppButton')) return;
-      if (!window.smsInstallPrompt) return;
-      window.smsInstallPrompt.prompt();
-      await window.smsInstallPrompt.userChoice;
+      if (!window.smsInstallPrompt || window.smsIsInstalled()) return;
+      var installPrompt = window.smsInstallPrompt;
       window.smsInstallPrompt = null;
-      var button = document.getElementById('installAppButton');
-      if (button) button.hidden = true;
+      window.smsRefreshInstallButton();
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+      window.smsRefreshInstallButton();
     });
 
     window.addEventListener('appinstalled', function () {
       window.smsInstallPrompt = null;
-      var button = document.getElementById('installAppButton');
-      if (button) button.hidden = true;
+      window.smsRefreshInstallButton();
     });
+
+    if (standaloneQuery.addEventListener) {
+      standaloneQuery.addEventListener('change', window.smsRefreshInstallButton);
+    } else if (standaloneQuery.addListener) {
+      standaloneQuery.addListener(window.smsRefreshInstallButton);
+    }
+    window.smsRefreshInstallButton();
   </script>
 </body>
 </html>
