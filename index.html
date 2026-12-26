@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline School Management System</title>
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #ffffff;
+      --surface-2: #faf8f3;
+      --text: #141c2f;
+      --muted: #647087;
+      --border: #e5dec9;
+      --primary: #1e3a8a;
+      --primary-hover: #172d6b;
+      --gold: #c9a227;
+      --gold-soft: #f5ecd1;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --sidebar-bg: #0c1428;
+      --sidebar-text: #d6dce8;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(12, 20, 40, 0.06), 0 1px 3px rgba(12, 20, 40, 0.04);
+    }
+
+    body.dark {
+      --bg: #080d1a;
+      --surface: #11182c;
+      --surface-2: #18223d;
+      --text: #f3efe4;
+      --muted: #a3aec2;
+      --border: #2b3552;
+      --primary: #3b5ec9;
+      --primary-hover: #2d4dad;
+      --gold: #dfb846;
+      --gold-soft: rgba(223, 184, 70, 0.14);
+      --sidebar-bg: #050914;
+      --sidebar-text: #d6dce8;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 9px; border: 1px solid rgba(201,162,39,0.28);
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.18s ease;
+      background: linear-gradient(135deg, var(--primary) 0%, #0f255e 100%); color: #fff; text-decoration: none; white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(30, 58, 138, 0.22);
+    }
+    .btn:hover { background: linear-gradient(135deg, var(--primary-hover) 0%, #0b1b45 100%); transform: translateY(-1px); box-shadow: 0 5px 14px rgba(30, 58, 138, 0.28); }
+    .btn-outline {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none;
+    }
+    .btn-outline:hover { background: var(--gold-soft); border-color: var(--gold); color: var(--primary); transform: translateY(-1px); }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: #fff; border: 1px solid transparent; box-shadow: 0 3px 10px rgba(185,28,28,0.22);
+    }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a 0%, #14532d 100%); color: #fff; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 3px 10px rgba(21,128,61,0.22);
+    }
+    .btn-success:hover { background: #15803d; }
+    .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-icon {
+      padding: 6px; width: 34px; height: 34px; border-radius: 9px;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: 0.15s;
+    }
+    .btn-icon:hover { background: var(--gold-soft); border-color: var(--gold); }
+
+    /* Inputs */
+    input, select, textarea {
+      width: 100%; padding: 8px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 13px; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,162,39,0.16); }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: radial-gradient(circle at top right, #1e3a8a 0%, #0c1428 55%, #060a14 100%);
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: var(--surface); color: var(--text);
+      border-radius: 18px; padding: 34px 30px; border: 1px solid rgba(201,162,39,0.45);
+      border-top: 4px solid var(--gold); box-shadow: 0 28px 65px rgba(0,0,0,0.48);
+    }
+    .login-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 99px;
+      background: var(--gold-soft); color: #8a6d0f; border: 1px solid rgba(201,162,39,0.35);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px; margin-bottom: 12px;
+    }
+    .login-card h1 { margin: 0 0 4px; font-size: 24px; font-family: Georgia, serif; color: var(--primary); }
+    body.dark .login-card h1 { color: var(--gold); }
+    .login-card p { margin: 0 0 22px; color: var(--muted); font-size: 13px; }
+
+    /* App Shell */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 252px; flex-shrink: 0;
+      background: linear-gradient(180deg, #0c1428 0%, #091020 100%);
+      color: var(--sidebar-text); border-right: 1px solid rgba(201,162,39,0.22);
+      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 40;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-head {
+      padding: 20px 16px; border-bottom: 1px solid rgba(201,162,39,0.22);
+    }
+    .sidebar-head h2 { margin: 0; font-size: 16px; color: var(--gold); font-family: Georgia, serif; line-height: 1.3; letter-spacing: 0.2px; }
+    .sidebar-head small { color: #b6c2d9; font-size: 11px; }
+    .nav-list { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 10px 12px; border-radius: 9px; border: 1px solid transparent; background: transparent;
+      color: var(--sidebar-text); font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.15s;
+    }
+    .nav-item:hover { background: rgba(201,162,39,0.1); color: #fff; border-color: rgba(201,162,39,0.2); }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(201,162,39,0.24) 0%, rgba(30,58,138,0.45) 100%);
+      color: #fff; font-weight: 600; border-left: 3px solid var(--gold);
+    }
+    .sidebar-foot {
+      padding: 14px; border-top: 1px solid rgba(201,162,39,0.2); font-size: 12px; background: rgba(0,0,0,0.18);
+    }
+
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      height: 60px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+      position: sticky; top: 0; z-index: 30; gap: 10px; box-shadow: 0 2px 8px rgba(12,20,40,0.03);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title { font-size: 17px; font-weight: 700; font-family: Georgia, serif; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.dark .topbar-title { color: var(--gold); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); cursor: pointer;
+    }
+    .sync-pill.synced { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .sync-pill.offline { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .content { padding: 20px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid rgba(201,162,39,0.65);
+      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .card-head h3 { margin: 0; font-size: 16px; font-family: Georgia, serif; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold);
+      border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-red { background: #fee2e2; color: #dc2626; }
+    .badge-amber { background: #fef3c7; color: #b45309; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-gray { background: #e2e8f0; color: #475569; }
+
+    /* Tables & Layouts */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); background: var(--surface-2); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .search-wrap { position: relative; flex: 1; min-width: 210px; max-width: 360px; }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer;
+    }
+
+    /* Attendance Buttons */
+    .att-group { display: inline-flex; gap: 4px; }
+    .att-btn {
+      width: 34px; height: 32px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .att-btn.active-P { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .att-btn.active-A { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .att-btn.active-L { background: #d97706; color: #fff; border-color: #d97706; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto;
+      background: var(--surface); color: var(--text); border-radius: 14px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.3); padding: 20px;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .toast-container {
+      position: fixed; bottom: 18px; right: 18px; z-index: 200;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .toast.success { background: #15803d; }
+    .toast.error { background: #dc2626; }
+    .toast.warning { background: #d97706; }
+
+    .mobile-menu-btn { display: none; }
+    .photo-thumb { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); background: var(--surface-2); }
+    .photo-preview { width: 82px; height: 96px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); background: var(--surface-2); }
+    .month-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .month-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+      border-radius: 6px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; background: var(--surface-2);
+    }
+    .month-chip.paid { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .perm-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .perm-checks label { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--text); margin: 0; font-size: 12px; cursor: pointer; }
+    .perm-checks input { width: auto; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,0.45); }
+      .mobile-menu-btn { display: inline-flex; }
+      .content { padding: 12px; }
+      .att-btn { width: 40px; height: 38px; }
+    }
+
+    @media print {
+      html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block !important; position: static !important; width: 100% !important; background: #fff !important; }
+    }
+    #printArea { display: none; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-container"></div>
+  <div id="printArea"></div>
+
+  <script>
+    const DB_NAME = 'OfflineSMS_DB_v1';
+    const DB_STORE = 'appState';
+    const LS_KEY = 'OfflineSMS_State_v1';
+    const SYNC_CFG_KEY = 'OfflineSMS_CloudSync_v1';
+
+    const MONTHS = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'];
+    const EXAMS = ['Unit Test 1', 'Half Yearly', 'Unit Test 2', 'Annual Exam'];
+    const SUBJECTS = ['Hindi', 'English', 'Mathematics', 'Science', 'Social Science', 'Computer / IT'];
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: '📊', perm: null },
+      { id: 'students', label: 'Students', icon: '🎓', perm: 'students' },
+      { id: 'fees', label: 'Fee Collection', icon: '💰', adminOnly: true },
+      { id: 'attendance', label: 'Attendance', icon: '✅', perm: 'attendance' },
+      { id: 'marks', label: 'Marks & Cards', icon: '📝', perm: 'marks' },
+      { id: 'notices', label: 'Notices & WA', icon: '📣', perm: 'notices' },
+      { id: 'ledger', label: 'Petty Cash', icon: '📒', adminOnly: true },
+      { id: 'staff', label: 'Staff & Salary', icon: '👨‍🏫', adminOnly: true },
+      { id: 'backup', label: 'Backup & Restore', icon: '💾', adminOnly: true },
+      { id: 'settings', label: 'Settings', icon: '⚙️', adminOnly: true }
+    ];
+
+    let state = null;
+    let currentUser = null;
+    let currentTab = 'dashboard';
+    let studentSearchQuery = '';
+    let studentClassFilter = '';
+    let feeMode = 'student';
+    let selectedFeeStudentId = '';
+    let selectedFeeFamilyId = '';
+
+    // Firebase Real-Time Sync State
+    let syncStatus = 'off'; // 'off' | 'syncing' | 'synced' | 'offline'
+    let syncTimer = null;
+    let lastLocalUpdatedAt = 0;
+
+    function getSyncConfig() {
+      try {
+        const raw = localStorage.getItem(SYNC_CFG_KEY);
+        return raw ? JSON.parse(raw) : { enabled: false, dbUrl: '', schoolCode: 'SCHOOL01' };
+      } catch (e) {
+        return { enabled: false, dbUrl: '', schoolCode: 'SCHOOL01' };
+      }
+    }
+
+    function saveSyncConfig(cfg) {
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg));
+    }
+
+    function getCloudEndpoint(cfg) {
+      const base = String(cfg.dbUrl || '').trim().replace(/\/+$/, '');
+      const code = String(cfg.schoolCode || 'SCHOOL01').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!base || !code) return '';
+      return `${base}/schools/${code}.json`;
+    }
+
+    function updateSyncBadgeUI() {
+      const el = document.getElementById('syncPill');
+      if (!el) return;
+      const cfg = getSyncConfig();
+      if (!cfg.enabled || !getCloudEndpoint(cfg)) {
+        el.className = 'sync-pill';
+        el.innerHTML = '⚪ Local Only';
+        return;
+      }
+      if (syncStatus === 'syncing') {
+        el.className = 'sync-pill';
+        el.innerHTML = '🔄 Syncing...';
+      } else if (syncStatus === 'synced') {
+        el.className = 'sync-pill synced';
+        el.innerHTML = `🟢 Synced (${escapeHtml(cfg.schoolCode)})`;
+      } else {
+        el.className = 'sync-pill offline';
+        el.innerHTML = '🟡 Offline';
+      }
+    }
+
+    async function pushToCloud(silent = true) {
+      const cfg = getSyncConfig();
+      const url = getCloudEndpoint(cfg);
+      if (!cfg.enabled || !url) return false;
+      syncStatus = 'syncing';
+      updateSyncBadgeUI();
+      try {
+        const payload = { ...state, _updatedAt: Date.now() };
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        state._updatedAt = payload._updatedAt;
+        lastLocalUpdatedAt = payload._updatedAt;
+        syncStatus = 'synced';
+        updateSyncBadgeUI();
+        if (!silent) showToast('Cloud synced successfully!');
+        return true;
+      } catch (e) {
+        syncStatus = 'offline';
+        updateSyncBadgeUI();
+        if (!silent) showToast('Cloud sync failed (offline or invalid URL).', 'warning');
+        return false;
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      const cfg = getSyncConfig();
+      const url = getCloudEndpoint(cfg);
+      if (!cfg.enabled || !url) return false;
+      try {
+        const res = await fetch(url + '?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        if (remote && remote.settings && Array.isArray(remote.students)) {
+          const remoteTs = Number(remote._updatedAt || 0);
+          const localTs = Number(state?._updatedAt || lastLocalUpdatedAt || 0);
+          if (remoteTs > localTs) {
+            state = remote;
+            lastLocalUpdatedAt = remoteTs;
+            await persistLocalOnly();
+            applyTheme();
+            if (currentUser) {
+              const refreshed = state.users.find(u => u.id === currentUser.id);
+              if (refreshed) currentUser = refreshed;
+            }
+            const activeEl = document.activeElement;
+            const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+            if (!isTyping) render();
+            if (!silent) showToast('Latest updates received from cloud!');
+          } else if (!silent) {
+            showToast('Already up to date!');
+          }
+        }
+        syncStatus = 'synced';
+        updateSyncBadgeUI();
+        return true;
+      } catch (e) {
+        syncStatus = 'offline';
+        updateSyncBadgeUI();
+        if (!silent) showToast('Could not reach cloud (offline).', 'warning');
+        return false;
+      }
+    }
+
+    function startSyncLoop() {
+      if (syncTimer) clearInterval(syncTimer);
+      const cfg = getSyncConfig();
+      if (!cfg.enabled || !getCloudEndpoint(cfg)) {
+        syncStatus = 'off';
+        updateSyncBadgeUI();
+        return;
+      }
+      pullFromCloud(true);
+      syncTimer = setInterval(() => {
+        if (navigator.onLine) pullFromCloud(true);
+      }, 8000);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function fmtINR(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN');
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadFile(filename, content, type = 'text/plain') {
+      const bom = type.includes('csv') ? '\uFEFF' : '';
+      const blob = new Blob([bom + content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showToast(msg, type = 'success') {
+      const root = document.getElementById('toastRoot');
+      if (!root) return;
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modalRoot');
+      if (root) root.innerHTML = '';
+    }
+
+    function showModal(title, bodyHtml, maxWidth = '620px') {
+      const root = document.getElementById('modalRoot');
+      if (!root) return;
+      root.innerHTML = `
+        <div class="modal-backdrop" id="modalBackdrop">
+          <div class="modal-box" style="max-width:${maxWidth};">
+            <div class="modal-head">
+              <h3>${escapeHtml(title)}</h3>
+              <button class="btn-icon" type="button" onclick="window.smsApp.closeModal()">×</button>
+            </div>
+            <div>${bodyHtml}</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').onclick = e => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      };
+    }
+
+    function confirmDialog(message, onConfirm) {
+      showModal('Confirm Action', `
+        <p style="font-size:14px;line-height:1.5;margin:0 0 18px;">${escapeHtml(message)}</p>
+        <div class="row-actions" style="justify-content:flex-end;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="window.smsApp.closeModal()">Cancel</button>
+          <button class="btn btn-danger btn-sm" type="button" id="confirmOkBtn">Yes, Continue</button>
+        </div>
+      `, '420px');
+      document.getElementById('confirmOkBtn').onclick = () => {
+        closeModal();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    function printHtml(html, docTitle = 'Print Preview') {
+      const fullDoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #111; background: #fff; }
+    img { max-width: 100%; }
+    @media print {
+      body { padding: 0; }
+      button, .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>${html}</body>
+</html>`;
+
+      const area = document.getElementById('printArea');
+      if (area) area.innerHTML = html;
+
+      showModal(`🖨 ${docTitle}`, `
+        <div class="row-actions" style="justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:12px;color:var(--muted);">Ready to print or save as PDF</span>
+          <div class="row-actions">
+            <button class="btn btn-outline btn-sm" id="printNewWinBtn">Open in New Tab</button>
+            <button class="btn btn-sm" id="printNowBtn">🖨 Print / Save PDF</button>
+          </div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px;max-height:66vh;overflow:auto;">
+          <iframe id="printPreviewFrame" style="width:100%;min-height:420px;border:none;background:#fff;border-radius:4px;"></iframe>
+        </div>
+      `, '820px');
+
+      const frame = document.getElementById('printPreviewFrame');
+      const doc = frame.contentDocument || frame.contentWindow.document;
+      doc.open();
+      doc.write(fullDoc);
+      doc.close();
+
+      document.getElementById('printNowBtn').onclick = () => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (err) {
+          try {
+            window.print();
+          } catch (e) {
+            showToast('Use "Open in New Tab" then press Ctrl+P to print.', 'warning');
+          }
+        }
+      };
+
+      document.getElementById('printNewWinBtn').onclick = () => {
+        const w = window.open('', '_blank', 'width=900,height=700');
+        if (!w) {
+          showToast('Popup blocked! Allow popups or click Print / Save PDF.', 'warning');
+          return;
+        }
+        w.document.open();
+        w.document.write(fullDoc);
+        w.document.close();
+        w.focus();
+        setTimeout(() => { try { w.print(); } catch (e) { } }, 250);
+      };
+    }
+
+    function getGrade(pct) {
+      if (pct >= 90) return 'A+';
+      if (pct >= 80) return 'A';
+      if (pct >= 70) return 'B+';
+      if (pct >= 60) return 'B';
+      if (pct >= 50) return 'C';
+      if (pct >= 33) return 'D';
+      return 'E';
+    }
+
+    function generateOfflineQRSvg(text, size = 72) {
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const grid = 15, cell = size / grid;
+      let rects = '';
+      const isFinder = (r, c) =>
+        (r < 4 && c < 4) || (r < 4 && c >= grid - 4) || (r >= grid - 4 && c < 4);
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          let on = false;
+          if (isFinder(r, c)) {
+            const lr = r < 4 ? r : r - (grid - 4);
+            const lc = c < 4 ? c : c - (grid - 4);
+            on = lr === 0 || lr === 3 || lc === 0 || lc === 3 || (lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2);
+          } else {
+            const seed = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
+            on = (seed % 100) < 48;
+          }
+          if (on) rects += `<rect x="${(c * cell).toFixed(1)}" y="${(r * cell).toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="#0f172a"/>`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:#fff;padding:2px;border:1px solid #cbd5e1;border-radius:4px;">${rects}</svg>`;
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadStateFromDB() {
+      try {
+        const db = await openDB();
+        const data = await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get('root');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (data) return data;
+      } catch (e) { /* fallback to localStorage */ }
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { }
+      return null;
+    }
+
+    async function persistLocalOnly() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(state, 'root');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { }
+        return true;
+      } catch (e) {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(state));
+          return true;
+        } catch (err) {
+          showToast('Warning: Storage save failed! Please export a JSON backup.', 'error');
+          return false;
+        }
+      }
+    }
+
+    async function saveStateToDB() {
+      state._updatedAt = Date.now();
+      lastLocalUpdatedAt = state._updatedAt;
+      const ok = await persistLocalOnly();
+      const cfg = getSyncConfig();
+      if (cfg.enabled && getCloudEndpoint(cfg) && navigator.onLine) {
+        pushToCloud(true);
+      }
+      return ok;
+    }
+
+    function buildSeedState() {
+      return {
+        _updatedAt: 0,
+        settings: {
+          schoolName: 'National Convent School',
+          principalName: 'Dr. R. K. Sharma',
+          address: 'Main Road, Civil Lines, Uttar Pradesh',
+          phone: '9876543210',
+          session: '2026-27',
+          darkMode: false,
+          classes: [
+            { name: 'Class 1', fee: 800 },
+            { name: 'Class 2', fee: 900 },
+            { name: 'Class 3', fee: 1000 },
+            { name: 'Class 4', fee: 1100 },
+            { name: 'Class 5', fee: 1200 },
+            { name: 'Class 6', fee: 1400 },
+            { name: 'Class 7', fee: 1500 },
+            { name: 'Class 8', fee: 1600 },
+            { name: 'Class 9', fee: 1800 },
+            { name: 'Class 10', fee: 2000 }
+          ]
+        },
+        users: [
+          { id: 'u_admin', name: 'Principal / Admin', username: 'admin', pin: '1234', role: 'admin', assignedClass: '', permissions: { students: true, attendance: true, marks: true, notices: true, allClasses: true } }
+        ],
+        students: [],
+        fees: [],
+        attendance: {},
+        marks: {},
+        ledger: [],
+        staff: [],
+        waQueue: []
+      };
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', !!state?.settings?.darkMode);
+    }
+
+    function canAccessTab(item) {
+      if (!currentUser) return false;
+      if (currentUser.role === 'admin') return true;
+      if (item.adminOnly) return false;
+      if (!item.perm) return true;
+      return !!currentUser.permissions?.[item.perm];
+    }
+
+    function allowedClasses() {
+      if (currentUser.role === 'admin' || currentUser.permissions?.allClasses) {
+        return state.settings.classes.map(c => c.name);
+      }
+      return currentUser.assignedClass ? [currentUser.assignedClass] : [];
+    }
+
+    function compressPhotoFile(file, callback) {
+      if (!file) return callback('');
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 180;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!currentUser) {
+        const cfg = getSyncConfig();
+        app.innerHTML = `
+          <div class="login-wrap">
+            <div class="login-card">
+              <div class="login-badge">${cfg.enabled ? 'OFFLINE + REAL-TIME SYNC' : '100% OFFLINE • ZERO INTERNET'}</div>
+              <h1>School Management System</h1>
+              <p>Sign in to manage students, attendance, fees &amp; academics</p>
+              <form id="loginForm">
+                <div style="margin-bottom:12px;">
+                  <label>Username</label>
+                  <input id="loginUser" placeholder="Enter username" required autocomplete="off" />
+                </div>
+                <div style="margin-bottom:16px;">
+                  <label>PIN / Password</label>
+                  <input id="loginPin" type="password" placeholder="Enter PIN" required />
+                </div>
+                <button class="btn" style="width:100%;padding:11px;" type="submit">Sign In to School SMS</button>
+              </form>
+            </div>
+          </div>
+        `;
+        document.getElementById('loginForm').onsubmit = async e => {
+          e.preventDefault();
+          const u = document.getElementById('loginUser').value.trim();
+          const p = document.getElementById('loginPin').value.trim();
+          if (cfg.enabled && getCloudEndpoint(cfg) && navigator.onLine) {
+            await pullFromCloud(true);
+          }
+          const found = state.users.find(x => x.username.toLowerCase() === u.toLowerCase() && String(x.pin) === p);
+          if (!found) return showToast('Invalid username or PIN', 'error');
+          currentUser = found;
+          currentTab = 'dashboard';
+          render();
+          showToast(`Welcome, ${found.name}!`);
+        };
+        return;
+      }
+
+      const activeItem = NAV_ITEMS.find(n => n.id === currentTab) || NAV_ITEMS[0];
+      if (!canAccessTab(activeItem)) currentTab = 'dashboard';
+
+      app.innerHTML = `
+        <div class="app-shell">
+          <aside class="sidebar" id="sidebar">
+            <div class="sidebar-head">
+              <h2>${escapeHtml(state.settings.schoolName)}</h2>
+              <small>${escapeHtml(state.settings.principalName)} • ${escapeHtml(state.settings.session)}</small>
+            </div>
+            <nav class="nav-list">
+              ${NAV_ITEMS.filter(canAccessTab).map(item => `
+                <button class="nav-item ${currentTab === item.id ? 'active' : ''}" onclick="window.smsApp.goTab('${item.id}')">
+                  <span>${item.icon}</span> <span>${item.label}</span>
+                </button>
+              `).join('')}
+            </nav>
+            <div class="sidebar-foot">
+              <div style="color:#fff;font-weight:600;margin-bottom:2px;">${escapeHtml(currentUser.name)}</div>
+              <div style="color:#94a3b8;font-size:11px;margin-bottom:8px;">${currentUser.role === 'admin' ? 'Administrator' : `Teacher (${currentUser.assignedClass || 'All'})`}</div>
+              <button class="btn btn-sm" style="width:100%;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(201,162,39,0.55);box-shadow:none;" onclick="window.smsApp.logout()">🚪 Logout</button>
+            </div>
+          </aside>
+          <div class="main-area">
+            <header class="topbar">
+              <div class="topbar-left">
+                <button class="btn-icon mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+                <div class="topbar-title">${activeItem.icon} ${activeItem.label}</div>
+              </div>
+              <div class="topbar-right">
+                <button class="sync-pill" id="syncPill" title="Click to Sync Now" onclick="window.smsApp.syncNow()">⚪ Local Only</button>
+                <button class="btn-icon" title="Toggle Dark Mode" onclick="window.smsApp.toggleDark()">${state.settings.darkMode ? '☀️' : '🌙'}</button>
+                <button class="btn btn-outline btn-sm" title="Sign Out" onclick="window.smsApp.logout()">🚪 Logout</button>
+              </div>
+            </header>
+            <main class="content" id="mainContent"></main>
+          </div>
+        </div>
+      `;
+      updateSyncBadgeUI();
+
+      const el = document.getElementById('mainContent');
+      switch (currentTab) {
+        case 'dashboard': renderDashboard(el); break;
+        case 'students': renderStudents(el); break;
+        case 'fees': renderFees(el); break;
+        case 'attendance': renderAttendance(el); break;
+        case 'marks': renderMarks(el); break;
+        case 'notices': renderNotices(el); break;
+        case 'ledger': renderLedger(el); break;
+        case 'staff': renderStaff(el); break;
+        case 'backup': renderBackup(el); break;
+        case 'settings': renderSettings(el); break;
+      }
+    }
+
+    function renderDashboard(el) {
+      const classes = allowedClasses();
+      const visibleStudents = state.students.filter(s => s.status !== 'left' && classes.includes(s.className));
+      const todayAtt = state.attendance[todayISO()] || {};
+      const presentCount = visibleStudents.filter(s => todayAtt[s.id] === 'P').length;
+      const totalFees = state.fees.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+      const pendingWA = state.waQueue.length;
+
+      el.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Active Students</div>
+            <div class="kpi-val">${visibleStudents.length}</div>
+            <div class="kpi-sub">${classes.length} class(es) visible</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Present Today</div>
+            <div class="kpi-val" style="color:var(--success)">${presentCount}</div>
+            <div class="kpi-sub">${todayISO()}</div>
+          </div>
+          ${currentUser.role === 'admin' ? `
+            <div class="kpi">
+              <div class="kpi-label">Total Fee Collected</div>
+              <div class="kpi-val" style="color:var(--primary)">${fmtINR(totalFees)}</div>
+              <div class="kpi-sub">${state.fees.length} receipt(s)</div>
+            </div>
+          ` : ''}
+          <div class="kpi">
+            <div class="kpi-label">Pending WA Queue</div>
+            <div class="kpi-val" style="color:var(--warning)">${pendingWA}</div>
+            <div class="kpi-sub">Ready to send when online</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Quick Actions</h3></div>
+          <div class="row-actions">
+            ${canAccessTab({ perm: 'students' }) ? `<button class="btn" onclick="window.smsApp.openStudentModal()">+ Add Student</button>` : ''}
+            ${canAccessTab({ perm: 'attendance' }) ? `<button class="btn btn-outline" onclick="window.smsApp.goTab('attendance')">✅ Mark Attendance</button>` : ''}
+            ${currentUser.role === 'admin' ? `<button class="btn btn-outline" onclick="window.smsApp.goTab('fees')">💰 Collect Fee</button>` : ''}
+            ${canAccessTab({ perm: 'marks' }) ? `<button class="btn btn-outline" onclick="window.smsApp.goTab('marks')">📝 Enter Marks</button>` : ''}
+            ${currentUser.role === 'admin' ? `<button class="btn btn-outline" onclick="window.smsApp.exportJSON()">💾 Quick Backup</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudents(el) {
+      const classes = allowedClasses();
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div class="row-actions" style="flex:1;">
+              <div class="search-wrap">
+                <input id="stuSearch" value="${escapeHtml(studentSearchQuery)}" placeholder="Search name, adm no, parent, phone, family..." />
+                <button class="search-clear" id="stuSearchClear" title="Clear">×</button>
+              </div>
+              <select id="stuClassFilter" style="width:auto;min-width:130px;">
+                <option value="">All Classes</option>
+                ${classes.map(c => `<option value="${escapeHtml(c)}" ${studentClassFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.exportStudentsCSV()">Export CSV</button>
+              ${currentUser.role === 'admin' ? `<button class="btn btn-sm" onclick="window.smsApp.openStudentModal()">+ New Admission</button>` : ''}
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Adm / Roll</th>
+                  <th>Student Name</th>
+                  <th>Class</th>
+                  <th>Parent / Phone</th>
+                  <th>Family ID</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      const sInput = document.getElementById('stuSearch');
+      sInput.oninput = e => { studentSearchQuery = e.target.value; updateStudentsRows(); };
+      document.getElementById('stuSearchClear').onclick = () => { studentSearchQuery = ''; sInput.value = ''; updateStudentsRows(); sInput.focus(); };
+      document.getElementById('stuClassFilter').onchange = e => { studentClassFilter = e.target.value; updateStudentsRows(); };
+      updateStudentsRows();
+    }
+
+    function updateStudentsRows() {
+      const tbody = document.getElementById('studentsTbody');
+      if (!tbody) return;
+      const q = studentSearchQuery.trim().toLowerCase();
+      const classes = allowedClasses();
+      const list = state.students
+        .filter(s => classes.includes(s.className))
+        .filter(s => !studentClassFilter || s.className === studentClassFilter)
+        .filter(s => {
+          if (!q) return true;
+          return [s.name, s.admissionNo, s.fatherName, s.motherName, s.phone, s.className, s.familyId]
+            .some(v => String(v || '').toLowerCase().includes(q));
+        })
+        .sort((a, b) => a.className.localeCompare(b.className) || (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999));
+
+      tbody.innerHTML = list.length ? list.map(s => `
+        <tr>
+          <td>${s.photo ? `<img src="${s.photo}" class="photo-thumb" alt="" />` : `<div class="photo-thumb" style="display:flex;align-items:center;justify-content:center;font-size:16px;">👤</div>`}</td>
+          <td><b>${escapeHtml(s.admissionNo || '-')}</b><br/><small style="color:var(--muted)">Roll: ${escapeHtml(s.rollNo || '-')}</small></td>
+          <td><b>${escapeHtml(s.name)}</b> ${s.status === 'left' ? '<span class="badge badge-red">Left</span>' : ''}</td>
+          <td><span class="badge badge-blue">${escapeHtml(s.className)}</span></td>
+          <td>${escapeHtml(s.fatherName || '-')}<br/><small style="color:var(--muted)">${escapeHtml(s.phone || '-')}</small></td>
+          <td>${s.familyId ? `<span class="badge badge-gray">${escapeHtml(s.familyId)}</span>` : '-'}</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.viewStudent('${s.id}')">View / Cert</button>
+              ${currentUser.role === 'admin' ? `
+                <button class="btn btn-outline btn-sm" onclick="window.smsApp.openStudentModal('${s.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteStudent('${s.id}')">Del</button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No matching students found.</td></tr>`;
+    }
+
+    function openStudentModal(id = '') {
+      const s = id ? state.students.find(x => x.id === id) : null;
+      let pendingPhoto = s?.photo || '';
+      showModal(s ? 'Edit Student' : 'New Student Admission', `
+        <form id="stuForm">
+          <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+            <img id="stuPhotoPreview" src="${pendingPhoto || ''}" class="photo-preview" style="${pendingPhoto ? '' : 'display:none;'}" />
+            <div style="flex:1;min-width:180px;">
+              <label>Student Passport Photo (Auto-compressed)</label>
+              <input type="file" id="stuPhotoInput" accept="image/*" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div><label>Full Name *</label><input id="fName" value="${escapeHtml(s?.name || '')}" required /></div>
+            <div><label>Admission No</label><input id="fAdm" value="${escapeHtml(s?.admissionNo || 'NCS-' + (101 + state.students.length))}" /></div>
+            <div><label>Class *</label>
+              <select id="fClass">${state.settings.classes.map(c => `<option value="${escapeHtml(c.name)}" ${s?.className === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select>
+            </div>
+            <div><label>Roll No</label><input id="fRoll" type="number" min="1" value="${escapeHtml(s?.rollNo || '')}" /></div>
+            <div><label>Father's Name</label><input id="fFather" value="${escapeHtml(s?.fatherName || '')}" /></div>
+            <div><label>Mother's Name</label><input id="fMother" value="${escapeHtml(s?.motherName || '')}" /></div>
+            <div><label>Phone Number</label><input id="fPhone" value="${escapeHtml(s?.phone || '')}" /></div>
+            <div><label>Date of Birth</label><input id="fDob" type="date" value="${escapeHtml(s?.dob || '')}" /></div>
+            <div><label>Family / Sibling ID</label><input id="fFam" placeholder="e.g. FAM-01" value="${escapeHtml(s?.familyId || '')}" /></div>
+            <div><label>Status</label>
+              <select id="fStatus">
+                <option value="active" ${s?.status !== 'left' ? 'selected' : ''}>Active</option>
+                <option value="left" ${s?.status === 'left' ? 'selected' : ''}>Left / Archived</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-actions" style="justify-content:flex-end;margin-top:16px;">
+            <button type="button" class="btn btn-outline" onclick="window.smsApp.closeModal()">Cancel</button>
+            <button type="submit" class="btn">${s ? 'Update Student' : 'Save Admission'}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('stuPhotoInput').onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        compressPhotoFile(file, dataUrl => {
+          pendingPhoto = dataUrl;
+          const img = document.getElementById('stuPhotoPreview');
+          img.src = dataUrl;
+          img.style.display = 'block';
+        });
+      };
+      document.getElementById('stuForm').onsubmit = async e => {
+        e.preventDefault();
+        const rec = {
+          id: s ? s.id : uid('s'),
+          name: document.getElementById('fName').value.trim(),
+          admissionNo: document.getElementById('fAdm').value.trim(),
+          className: document.getElementById('fClass').value,
+          rollNo: Number(document.getElementById('fRoll').value) || '',
+          fatherName: document.getElementById('fFather').value.trim(),
+          motherName: document.getElementById('fMother').value.trim(),
+          phone: document.getElementById('fPhone').value.trim(),
+          dob: document.getElementById('fDob').value,
+          familyId: document.getElementById('fFam').value.trim(),
+          status: document.getElementById('fStatus').value,
+          photo: pendingPhoto
+        };
+        if (s) {
+          const idx = state.students.findIndex(x => x.id === s.id);
+          state.students[idx] = rec;
+        } else {
+          state.students.push(rec);
+        }
+        await saveStateToDB();
+        closeModal();
+        showToast(s ? 'Student updated!' : 'Student admitted!');
+        render();
+      };
+    }
+
+    function viewStudent(id) {
+      const s = state.students.find(x => x.id === id);
+      if (!s) return;
+      showModal('Student Profile & Certificates', `
+        <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;">
+          ${s.photo ? `<img src="${s.photo}" class="photo-preview" />` : `<div class="photo-preview" style="display:flex;align-items:center;justify-content:center;font-size:32px;">👤</div>`}
+          <div style="flex:1;min-width:200px;font-size:13px;line-height:1.8;">
+            <div style="font-size:18px;font-weight:700;">${escapeHtml(s.name)}</div>
+            <div><b>Adm No:</b> ${escapeHtml(s.admissionNo || '-')} | <b>Roll:</b> ${escapeHtml(s.rollNo || '-')}</div>
+            <div><b>Class:</b> ${escapeHtml(s.className)} | <b>DOB:</b> ${escapeHtml(s.dob || '-')}</div>
+            <div><b>Father:</b> ${escapeHtml(s.fatherName || '-')} | <b>Mother:</b> ${escapeHtml(s.motherName || '-')}</div>
+            <div><b>Phone:</b> ${escapeHtml(s.phone || '-')} | <b>Family ID:</b> ${escapeHtml(s.familyId || '-')}</div>
+          </div>
+        </div>
+        <div class="row-actions" style="border-top:1px solid var(--border);padding-top:12px;">
+          <button class="btn btn-sm" onclick="window.smsApp.printTransferCertificate('${s.id}')">📜 Transfer Certificate (TC)</button>
+          <button class="btn btn-outline btn-sm" onclick="window.smsApp.printBonafideCertificate('${s.id}')">📄 Bonafide Certificate</button>
+          <button class="btn btn-outline btn-sm" onclick="window.smsApp.printIDCard('${s.id}')">🪪 Print ID Card</button>
+        </div>
+      `);
+    }
+
+    function deleteStudent(id) {
+      confirmDialog('Delete this student record permanently?', async () => {
+        state.students = state.students.filter(s => s.id !== id);
+        await saveStateToDB();
+        showToast('Student deleted.');
+        render();
+      });
+    }
+
+    function renderFees(el) {
+      const activeStudents = state.students.filter(s => s.status !== 'left');
+      if (!selectedFeeStudentId && activeStudents.length) selectedFeeStudentId = activeStudents[0].id;
+      const families = [...new Set(activeStudents.map(s => s.familyId).filter(Boolean))];
+      if (!selectedFeeFamilyId && families.length) selectedFeeFamilyId = families[0];
+
+      const targets = feeMode === 'family' && selectedFeeFamilyId
+        ? activeStudents.filter(s => s.familyId === selectedFeeFamilyId)
+        : activeStudents.filter(s => s.id === selectedFeeStudentId);
+
+      const paidSet = new Set();
+      targets.forEach(t => {
+        state.fees.filter(f => f.studentId === t.id).forEach(f => (f.months || []).forEach(m => paidSet.add(m)));
+      });
+      const monthlyTotal = targets.reduce((sum, t) => {
+        const cls = state.settings.classes.find(c => c.name === t.className);
+        return sum + (Number(cls?.fee) || 0);
+      }, 0);
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <h3>Collect Fee & Print Receipt</h3>
+            <div class="row-actions">
+              <button class="btn btn-sm ${feeMode === 'student' ? '' : 'btn-outline'}" onclick="window.smsApp.setFeeMode('student')">Single Student</button>
+              <button class="btn btn-sm ${feeMode === 'family' ? '' : 'btn-outline'}" onclick="window.smsApp.setFeeMode('family')">Family / Sibling</button>
+            </div>
+          </div>
+          ${feeMode === 'student' ? `
+            <div style="margin-bottom:12px;">
+              <label>Select Student</label>
+              <select id="feeStudentSel">${activeStudents.map(s => `<option value="${s.id}" ${s.id === selectedFeeStudentId ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.className)} • ${escapeHtml(s.admissionNo)})</option>`).join('')}</select>
+            </div>
+          ` : `
+            <div style="margin-bottom:12px;">
+              <label>Select Family ID</label>
+              <select id="feeFamilySel">${families.length ? families.map(f => `<option value="${escapeHtml(f)}" ${f === selectedFeeFamilyId ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('') : '<option value="">No Family IDs linked yet</option>'}</select>
+            </div>
+          `}
+          <div style="margin-bottom:12px;">
+            <label>Select Months (Green = Already Paid)</label>
+            <div class="month-grid">
+              ${MONTHS.map(m => {
+                const isPaid = paidSet.has(m);
+                return `<label class="month-chip ${isPaid ? 'paid' : ''}"><input type="checkbox" class="feeMonthChk" value="${m}" data-paid="${isPaid ? '1' : '0'}" style="width:auto;" /> ${m}${isPaid ? ' ✓' : ''}</label>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div><label>Monthly Base Fee</label><input value="${monthlyTotal}" readonly /></div>
+            <div><label>Discount (₹)</label><input id="feeDiscount" type="number" min="0" value="0" /></div>
+            <div><label>Payment Mode</label><select id="feePayMode"><option>Cash</option><option>UPI / Online</option><option>Bank Transfer</option></select></div>
+          </div>
+          <button class="btn btn-success" id="collectFeeBtn">Record Payment & Print Receipt</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Recent Fee Receipts</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Receipt</th><th>Student</th><th>Months</th><th>Amount</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.fees.slice().reverse().map(f => `
+                  <tr>
+                    <td><b>${escapeHtml(f.receiptNo)}</b></td>
+                    <td>${escapeHtml(f.studentName)}<br/><small style="color:var(--muted)">${escapeHtml(f.className)}</small></td>
+                    <td>${escapeHtml((f.months || []).join(', '))}</td>
+                    <td><b>${fmtINR(f.amount)}</b></td>
+                    <td>${escapeHtml(f.date)}</td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="btn btn-outline btn-sm" onclick="window.smsApp.printFeeReceipt('${f.id}', 'A4')">Print A4</button>
+                        <button class="btn btn-outline btn-sm" onclick="window.smsApp.printFeeReceipt('${f.id}', '58mm')">58mm</button>
+                        <button class="btn btn-danger btn-sm" onclick="window.smsApp.voidReceipt('${f.id}')">Void</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6" style="text-align:center;padding:16px;color:var(--muted)">No receipts yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const fs = document.getElementById('feeStudentSel');
+      if (fs) fs.onchange = e => { selectedFeeStudentId = e.target.value; render(); };
+      const ff = document.getElementById('feeFamilySel');
+      if (ff) ff.onchange = e => { selectedFeeFamilyId = e.target.value; render(); };
+
+      document.getElementById('collectFeeBtn').onclick = () => {
+        if (!targets.length) return showToast('Select a student or family first.', 'warning');
+        const chks = [...document.querySelectorAll('.feeMonthChk:checked')];
+        if (!chks.length) return showToast('Please select at least one month.', 'warning');
+        const months = chks.map(c => c.value);
+        const dup = chks.some(c => c.dataset.paid === '1');
+        const disc = Math.max(0, Number(document.getElementById('feeDiscount').value) || 0);
+        const mode = document.getElementById('feePayMode').value;
+        const doSave = async () => {
+          const total = Math.max(0, monthlyTotal * months.length - disc);
+          const rec = {
+            id: uid('f'),
+            receiptNo: 'REC-' + (1001 + state.fees.length),
+            studentId: targets[0].id,
+            studentName: targets.map(t => t.name).join(', '),
+            className: [...new Set(targets.map(t => t.className))].join(', '),
+            months,
+            amount: total,
+            discount: disc,
+            mode,
+            date: todayISO()
+          };
+          state.fees.push(rec);
+          state.ledger.push({ id: uid('l'), date: todayISO(), type: 'income', title: `Fee ${rec.receiptNo} (${rec.studentName})`, amount: total });
+          await saveStateToDB();
+          showToast(`Fee recorded: ${fmtINR(total)}`);
+          render();
+          printFeeReceipt(rec.id, 'A4');
+        };
+        if (dup) {
+          confirmDialog('One or more selected months are already marked PAID. Record duplicate payment anyway?', doSave);
+        } else {
+          doSave();
+        }
+      };
+    }
+
+    function voidReceipt(id) {
+      confirmDialog('Void and delete this fee receipt? This action cannot be undone.', async () => {
+        state.fees = state.fees.filter(f => f.id !== id);
+        await saveStateToDB();
+        showToast('Receipt voided.');
+        render();
+      });
+    }
+
+    function printFeeReceipt(id, format = 'A4') {
+      const f = state.fees.find(x => x.id === id);
+      if (!f) return;
+      const qr = generateOfflineQRSvg(`${f.receiptNo}|${f.studentName}|${f.amount}|${f.date}`, format === '58mm' ? 56 : 70);
+      const w = format === '58mm' ? '220px' : '640px';
+      printHtml(`
+        <style>@page { size: ${format === '58mm' ? '58mm auto' : 'A4 portrait'}; margin: ${format === '58mm' ? '2mm' : '15mm'}; }</style>
+        <div style="font-family:system-ui,sans-serif;color:#111;border:1.5px solid #1e293b;padding:${format === '58mm' ? '8px' : '22px'};max-width:${w};margin:0 auto;font-size:${format === '58mm' ? '10px' : '13px'};">
+          <div style="text-align:center;border-bottom:1px dashed #64748b;padding-bottom:8px;margin-bottom:8px;">
+            <b style="font-size:${format === '58mm' ? '12px' : '18px'};">${escapeHtml(state.settings.schoolName)}</b><br/>
+            <span style="color:#475569;">${escapeHtml(state.settings.address)} • ${escapeHtml(state.settings.phone)}</span><br/>
+            <b>FEE RECEIPT (${escapeHtml(f.receiptNo)})</b>
+          </div>
+          <div><b>Student:</b> ${escapeHtml(f.studentName)}</div>
+          <div><b>Class:</b> ${escapeHtml(f.className)}</div>
+          <div><b>Date:</b> ${escapeHtml(f.date)} | <b>Mode:</b> ${escapeHtml(f.mode)}</div>
+          <div><b>Months:</b> ${escapeHtml((f.months || []).join(', '))}</div>
+          <div style="border-top:1px dashed #64748b;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              ${f.discount ? `<div>Discount: ${fmtINR(f.discount)}</div>` : ''}
+              <b style="font-size:${format === '58mm' ? '12px' : '16px'};">Total Paid: ${fmtINR(f.amount)}</b>
+            </div>
+            ${qr}
+          </div>
+          <div style="margin-top:16px;text-align:right;font-weight:600;">${escapeHtml(state.settings.principalName)}</div>
+        </div>
+      `);
+    }
+
+    function renderAttendance(el) {
+      const classes = allowedClasses();
+      const selClass = window._attClass && classes.includes(window._attClass) ? window._attClass : (classes[0] || '');
+      const selDate = window._attDate || todayISO();
+      window._attClass = selClass;
+      window._attDate = selDate;
+
+      const students = state.students
+        .filter(s => s.className === selClass && s.status !== 'left')
+        .sort((a, b) => (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999) || a.name.localeCompare(b.name));
+      const dayMap = state.attendance[selDate] || {};
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div class="row-actions">
+              <select id="attClass" style="width:auto;min-width:130px;">${classes.map(c => `<option value="${escapeHtml(c)}" ${c === selClass ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+              <input id="attDate" type="date" value="${selDate}" style="width:auto;" />
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.autoRollNo('${escapeHtml(selClass)}')">Auto Roll No</button>
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.markAllPresent()">All Present</button>
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.printMonthlyAttendanceGrid()">🖨 Monthly Print Grid</button>
+              <button class="btn btn-sm" onclick="window.smsApp.saveAttendance()">Save Attendance</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:78px;">Roll No</th><th>Student Name</th><th>Father Name</th><th>Status (P / A / L)</th></tr></thead>
+              <tbody>
+                ${students.map(s => {
+                  const st = dayMap[s.id] || 'P';
+                  return `
+                    <tr>
+                      <td><input type="number" min="1" value="${escapeHtml(s.rollNo || '')}" style="width:62px;padding:5px;" onchange="window.smsApp.setRollNo('${s.id}', this.value)" /></td>
+                      <td><b>${escapeHtml(s.name)}</b></td>
+                      <td>${escapeHtml(s.fatherName || '-')}</td>
+                      <td>
+                        <div class="att-group" data-sid="${s.id}">
+                          ${['P', 'A', 'L'].map(k => `<button type="button" class="att-btn ${st === k ? 'active-' + k : ''}" onclick="window.smsApp.setAttLocal('${s.id}','${k}', this)">${k}</button>`).join('')}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--muted)">No active students in this class.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('attClass').onchange = e => { window._attClass = e.target.value; render(); };
+      document.getElementById('attDate').onchange = e => { window._attDate = e.target.value; render(); };
+    }
+
+    function setAttLocal(sid, st, btn) {
+      const d = window._attDate || todayISO();
+      if (!state.attendance[d]) state.attendance[d] = {};
+      state.attendance[d][sid] = st;
+      btn.parentElement.querySelectorAll('.att-btn').forEach(b => b.className = 'att-btn');
+      btn.classList.add('active-' + st);
+    }
+
+    function markAllPresent() {
+      const d = window._attDate || todayISO();
+      if (!state.attendance[d]) state.attendance[d] = {};
+      state.students.filter(s => s.className === window._attClass && s.status !== 'left').forEach(s => {
+        state.attendance[d][s.id] = 'P';
+      });
+      render();
+    }
+
+    async function saveAttendance() {
+      const d = window._attDate || todayISO();
+      if (!state.attendance[d]) state.attendance[d] = {};
+      const absentList = [];
+      state.students.filter(s => s.className === window._attClass && s.status !== 'left').forEach(s => {
+        if (!state.attendance[d][s.id]) state.attendance[d][s.id] = 'P';
+        if (state.attendance[d][s.id] === 'A') absentList.push(s);
+      });
+      absentList.forEach(s => {
+        state.waQueue.push({
+          id: uid('wa'),
+          phone: s.phone || '',
+          name: s.name,
+          msg: `Dear Parent, your ward ${s.name} (${s.className}) is marked ABSENT on ${d}. - ${state.settings.schoolName}`
+        });
+      });
+      await saveStateToDB();
+      showToast(`Attendance saved!${absentList.length ? ` (${absentList.length} added to WA Queue)` : ''}`);
+    }
+
+    async function setRollNo(sid, val) {
+      const s = state.students.find(x => x.id === sid);
+      if (s) { s.rollNo = Number(val) || ''; await saveStateToDB(); }
+    }
+
+    async function autoRollNo(cls) {
+      const list = state.students
+        .filter(s => s.className === cls && s.status !== 'left')
+        .sort((a, b) => a.name.localeCompare(b.name));
+      list.forEach((s, i) => { s.rollNo = i + 1; });
+      await saveStateToDB();
+      showToast(`Roll numbers assigned (1–${list.length})!`);
+      render();
+    }
+
+    function printMonthlyAttendanceGrid() {
+      const cls = document.getElementById('attClass')?.value || (allowedClasses()[0] || '');
+      const dateStr = document.getElementById('attDate')?.value || todayISO();
+      const [yr, mo] = dateStr.split('-').map(Number);
+      const monthName = new Date(yr, mo - 1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+      const daysInMonth = new Date(yr, mo, 0).getDate();
+      const students = state.students
+        .filter(s => s.className === cls && s.status !== 'left')
+        .sort((a, b) => (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999) || a.name.localeCompare(b.name));
+
+      const dayHeaders = Array.from({ length: daysInMonth }, (_, i) => `<th style="font-size:9px;padding:3px 2px;text-align:center;">${i + 1}</th>`).join('');
+      const rows = students.map(s => {
+        let p = 0, a = 0, l = 0;
+        const cells = Array.from({ length: daysInMonth }, (_, i) => {
+          const d = `${yr}-${String(mo).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
+          const st = state.attendance?.[d]?.[s.id] || '';
+          if (st === 'P') p++; else if (st === 'A') a++; else if (st === 'L') l++;
+          const col = st === 'P' ? '#15803d' : st === 'A' ? '#dc2626' : st === 'L' ? '#d97706' : '#94a3b8';
+          return `<td style="font-size:9px;padding:3px 2px;text-align:center;color:${col};font-weight:700;">${st || '·'}</td>`;
+        }).join('');
+        const tot = p + a + l;
+        const pct = tot ? Math.round((p / tot) * 100) + '%' : '-';
+        return `<tr>
+          <td style="font-size:10px;padding:3px 5px;text-align:center;">${escapeHtml(s.rollNo || '-')}</td>
+          <td style="font-size:10px;padding:3px 6px;white-space:nowrap;"><b>${escapeHtml(s.name)}</b></td>
+          ${cells}
+          <td style="font-size:10px;padding:3px 4px;text-align:center;color:#15803d;font-weight:700;">${p}</td>
+          <td style="font-size:10px;padding:3px 4px;text-align:center;color:#dc2626;font-weight:700;">${a}</td>
+          <td style="font-size:10px;padding:3px 4px;text-align:center;color:#d97706;font-weight:700;">${l}</td>
+          <td style="font-size:10px;padding:3px 4px;text-align:center;font-weight:700;">${pct}</td>
+        </tr>`;
+      }).join('');
+
+      printHtml(`
+        <style>@page { size: A4 landscape; margin: 10mm; }</style>
+        <div style="font-family:system-ui,sans-serif;color:#111;">
+          <div style="text-align:center;border-bottom:2px solid #1e293b;padding-bottom:8px;margin-bottom:10px;">
+            <h2 style="margin:0;font-size:18px;">${escapeHtml(state.settings.schoolName)}</h2>
+            <div style="font-size:11px;color:#475569;">${escapeHtml(state.settings.address || '')} • ${escapeHtml(state.settings.phone || '')}</div>
+            <div style="margin-top:4px;font-size:13px;font-weight:700;">Monthly Attendance Register — ${escapeHtml(cls)} (${escapeHtml(monthName)})</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;border:1px solid #cbd5e1;" border="1">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="font-size:9px;padding:4px;">Roll</th>
+                <th style="font-size:9px;padding:4px;text-align:left;">Student Name</th>
+                ${dayHeaders}
+                <th style="font-size:9px;padding:4px;">P</th>
+                <th style="font-size:9px;padding:4px;">A</th>
+                <th style="font-size:9px;padding:4px;">L</th>
+                <th style="font-size:9px;padding:4px;">%</th>
+              </tr>
+            </thead>
+            <tbody>${rows || `<tr><td colspan="${daysInMonth + 6}" style="text-align:center;padding:12px;">No students found</td></tr>`}</tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:11px;font-weight:600;">
+            <span>Class Teacher Signature</span>
+            <span>Principal: ${escapeHtml(state.settings.principalName || 'Principal')}</span>
+          </div>
+        </div>
+      `);
+    }
+
+    function renderMarks(el) {
+      const classes = allowedClasses();
+      const selClass = window._mClass && classes.includes(window._mClass) ? window._mClass : (classes[0] || '');
+      const selExam = window._mExam || EXAMS[0];
+      const maxMarks = 100;
+      window._mClass = selClass;
+      window._mExam = selExam;
+
+      const students = state.students
+        .filter(s => s.className === selClass && s.status !== 'left')
+        .sort((a, b) => (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999) || a.name.localeCompare(b.name));
+      const examMap = state.marks[selExam] || {};
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <div class="row-actions">
+              <select id="mClass" style="width:auto;">${classes.map(c => `<option value="${escapeHtml(c)}" ${c === selClass ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+              <select id="mExam" style="width:auto;">${EXAMS.map(ex => `<option value="${escapeHtml(ex)}" ${ex === selExam ? 'selected' : ''}>${escapeHtml(ex)}</option>`).join('')}</select>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.printAdmitCards('${escapeHtml(selClass)}','${escapeHtml(selExam)}')">🎫 Print Admit Cards</button>
+              <button class="btn btn-sm" onclick="window.smsApp.saveMarks()">Save All Marks</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll</th><th>Student</th>
+                  ${SUBJECTS.map(sub => `<th>${escapeHtml(sub)}</th>`).join('')}
+                  <th>Total</th><th>%</th><th>Grade</th><th>Card</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${students.map((s, rIdx) => {
+                  const sm = examMap[s.id] || {};
+                  const total = SUBJECTS.reduce((acc, sub) => acc + (Number(sm[sub]) || 0), 0);
+                  const pct = Math.round((total / (SUBJECTS.length * maxMarks)) * 100);
+                  return `
+                    <tr>
+                      <td>${escapeHtml(s.rollNo || '-')}</td>
+                      <td><b>${escapeHtml(s.name)}</b></td>
+                      ${SUBJECTS.map((sub, cIdx) => `<td><input type="number" min="0" max="100" class="markInp" data-sid="${s.id}" data-sub="${escapeHtml(sub)}" data-row="${rIdx}" data-col="${cIdx}" value="${sm[sub] ?? ''}" style="width:58px;padding:4px;" /></td>`).join('')}
+                      <td><b>${total}</b></td>
+                      <td>${pct}%</td>
+                      <td><span class="badge badge-blue">${getGrade(pct)}</span></td>
+                      <td><button class="btn btn-outline btn-sm" onclick="window.smsApp.printReportCard('${s.id}','${escapeHtml(selExam)}')">Print</button></td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="12" style="text-align:center;padding:16px;color:var(--muted)">No students in this class.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('mClass').onchange = e => { window._mClass = e.target.value; render(); };
+      document.getElementById('mExam').onchange = e => { window._mExam = e.target.value; render(); };
+      document.querySelectorAll('.markInp').forEach(inp => {
+        inp.onkeydown = e => {
+          if (e.key === 'Enter' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = document.querySelector(`.markInp[data-row="${Number(inp.dataset.row) + 1}"][data-col="${inp.dataset.col}"]`);
+            if (next) next.focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prev = document.querySelector(`.markInp[data-row="${Number(inp.dataset.row) - 1}"][data-col="${inp.dataset.col}"]`);
+            if (prev) prev.focus();
+          }
+        };
+        inp.oninput = () => {
+          if (Number(inp.value) > 100) inp.value = 100;
+          if (Number(inp.value) < 0) inp.value = 0;
+        };
+      });
+    }
+
+    async function saveMarks() {
+      const ex = window._mExam || EXAMS[0];
+      if (!state.marks[ex]) state.marks[ex] = {};
+      document.querySelectorAll('.markInp').forEach(inp => {
+        const sid = inp.dataset.sid, sub = inp.dataset.sub;
+        if (!state.marks[ex][sid]) state.marks[ex][sid] = {};
+        state.marks[ex][sid][sub] = inp.value === '' ? '' : Math.min(100, Math.max(0, Number(inp.value) || 0));
+      });
+      await saveStateToDB();
+      showToast('Marks saved!');
+      render();
+    }
+
+    function printReportCard(sid, exam) {
+      const s = state.students.find(x => x.id === sid);
+      if (!s) return;
+      const sm = (state.marks[exam] || {})[sid] || {};
+      const total = SUBJECTS.reduce((a, sub) => a + (Number(sm[sub]) || 0), 0);
+      const max = SUBJECTS.length * 100;
+      const pct = Math.round((total / max) * 100);
+      printHtml(`
+        <div style="font-family:system-ui,sans-serif;color:#111;border:2px solid #1e293b;padding:24px;max-width:680px;margin:0 auto;">
+          <div style="text-align:center;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;">
+            <h2 style="margin:0;">${escapeHtml(state.settings.schoolName)}</h2>
+            <div style="font-size:12px;color:#475569;">${escapeHtml(state.settings.address)} • ${escapeHtml(state.settings.phone)}</div>
+            <div style="font-weight:700;margin-top:6px;">PROGRESS REPORT CARD — ${escapeHtml(exam)} (${escapeHtml(state.settings.session)})</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;">
+            <div><b>Name:</b> ${escapeHtml(s.name)}<br/><b>Father:</b> ${escapeHtml(s.fatherName || '-')}<br/><b>Class:</b> ${escapeHtml(s.className)} (Roll: ${escapeHtml(s.rollNo || '-')})</div>
+            ${s.photo ? `<img src="${s.photo}" style="width:68px;height:80px;object-fit:cover;border:1px solid #94a3b8;" />` : ''}
+          </div>
+          <table style="width:100%;border-collapse:collapse;" border="1">
+            <tr style="background:#f1f5f9;"><th style="padding:6px;text-align:left;">Subject</th><th style="padding:6px;">Max</th><th style="padding:6px;">Obtained</th></tr>
+            ${SUBJECTS.map(sub => `<tr><td style="padding:6px;">${escapeHtml(sub)}</td><td style="padding:6px;text-align:center;">100</td><td style="padding:6px;text-align:center;"><b>${sm[sub] ?? '-'}</b></td></tr>`).join('')}
+            <tr style="background:#f8fafc;"><th style="padding:6px;text-align:left;">Grand Total</th><th style="padding:6px;">${max}</th><th style="padding:6px;">${total} (${pct}% • Grade ${getGrade(pct)})</th></tr>
+          </table>
+          <div style="display:flex;justify-content:space-between;margin-top:42px;font-size:12px;font-weight:700;">
+            <span>Class Teacher</span><span>Parent Signature</span><span>${escapeHtml(state.settings.principalName)}</span>
+          </div>
+        </div>
+      `);
+    }
+
+    function printAdmitCards(cls, exam) {
+      const list = state.students
+        .filter(s => s.className === cls && s.status !== 'left')
+        .sort((a, b) => (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999));
+      const cards = list.map(s => `
+        <div style="border:1.5px solid #1e293b;padding:16px;margin-bottom:18px;page-break-inside:avoid;font-family:system-ui,sans-serif;color:#111;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #94a3b8;padding-bottom:8px;margin-bottom:10px;">
+            <div>
+              <b style="font-size:16px;">${escapeHtml(state.settings.schoolName)}</b><br/>
+              <span style="font-size:11px;color:#475569;">ADMIT CARD — ${escapeHtml(exam)} (${escapeHtml(state.settings.session)})</span>
+            </div>
+            ${generateOfflineQRSvg(`${s.admissionNo}|${s.name}|${exam}`, 52)}
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:10px;">
+            <div><b>Student:</b> ${escapeHtml(s.name)} | <b>Roll:</b> ${escapeHtml(s.rollNo || '-')}<br/><b>Father:</b> ${escapeHtml(s.fatherName || '-')} | <b>Class:</b> ${escapeHtml(s.className)}</div>
+            ${s.photo ? `<img src="${s.photo}" style="width:54px;height:66px;object-fit:cover;border:1px solid #94a3b8;" />` : ''}
+          </div>
+          <div style="font-size:11px;color:#334155;"><b>Subjects:</b> ${SUBJECTS.join(' • ')}</div>
+          <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:11px;font-weight:700;">
+            <span>Exam Controller</span><span>${escapeHtml(state.settings.principalName)}</span>
+          </div>
+        </div>
+      `).join('');
+      printHtml(cards || '<p>No students found.</p>');
+    }
+
+    function printTransferCertificate(studentId) {
+      const s = state.students.find(x => x.id === studentId);
+      if (!s) return;
+      const issueDate = todayISO();
+      const tcNo = `TC/${new Date().getFullYear()}/${String(s.admissionNo || s.id).replace(/\D/g, '').slice(-4) || '001'}`;
+      printHtml(`
+        <style>@page { size: A4 portrait; margin: 16mm; }</style>
+        <div style="font-family:Georgia,serif;color:#111;border:3px double #1e293b;padding:28px;max-width:760px;margin:0 auto;">
+          <div style="text-align:center;border-bottom:2px solid #1e293b;padding-bottom:12px;margin-bottom:18px;">
+            <h1 style="margin:0;font-size:24px;letter-spacing:0.5px;">${escapeHtml(state.settings.schoolName)}</h1>
+            <div style="font-size:12px;color:#475569;margin-top:4px;">${escapeHtml(state.settings.address || '')} | Phone: ${escapeHtml(state.settings.phone || '')}</div>
+            <div style="display:inline-block;margin-top:12px;padding:5px 18px;border:1.5px solid #1e293b;font-weight:700;font-size:15px;letter-spacing:1px;">TRANSFER CERTIFICATE</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:18px;">
+            <span><b>TC No:</b> ${escapeHtml(tcNo)}</span>
+            <span><b>Admission No:</b> ${escapeHtml(s.admissionNo || '-')}</span>
+            <span><b>Date:</b> ${escapeHtml(issueDate)}</span>
+          </div>
+          ${s.photo ? `<img src="${s.photo}" style="float:right;width:86px;height:104px;object-fit:cover;border:1px solid #94a3b8;margin-left:14px;border-radius:4px;" />` : ''}
+          <table style="width:100%;font-size:14px;line-height:2;border-collapse:collapse;">
+            <tr><td style="width:220px;">1. Name of Student</td><td>: <b>${escapeHtml(s.name)}</b></td></tr>
+            <tr><td>2. Father's Name</td><td>: ${escapeHtml(s.fatherName || '-')}</td></tr>
+            <tr><td>3. Mother's Name</td><td>: ${escapeHtml(s.motherName || '-')}</td></tr>
+            <tr><td>4. Class / Roll No</td><td>: ${escapeHtml(s.className)} (Roll No: ${escapeHtml(s.rollNo || '-')})</td></tr>
+            <tr><td>5. Date of Birth</td><td>: ${escapeHtml(s.dob || '-')}</td></tr>
+            <tr><td>6. Contact Number</td><td>: ${escapeHtml(s.phone || '-')}</td></tr>
+            <tr><td>7. General Conduct</td><td>: Good</td></tr>
+            <tr><td>8. Date of Leaving</td><td>: ${escapeHtml(issueDate)}</td></tr>
+            <tr><td>9. Reason for Leaving</td><td>: On Parent's Request</td></tr>
+          </table>
+          <p style="font-size:13px;margin-top:24px;">Certified that the above information is in accordance with the School Register.</p>
+          <div style="display:flex;justify-content:space-between;margin-top:52px;font-size:13px;font-weight:700;">
+            <span>Class Teacher</span>
+            <span>Clerk / Office</span>
+            <span style="text-align:center;">${escapeHtml(state.settings.principalName || 'Principal')}<br/><span style="font-weight:400;font-size:11px;">Principal Signature & Seal</span></span>
+          </div>
+        </div>
+      `);
+    }
+
+    function printBonafideCertificate(studentId) {
+      const s = state.students.find(x => x.id === studentId);
+      if (!s) return;
+      const issueDate = todayISO();
+      printHtml(`
+        <style>@page { size: A4 portrait; margin: 18mm; }</style>
+        <div style="font-family:Georgia,serif;color:#111;border:2px solid #1e293b;padding:32px;max-width:740px;margin:0 auto;">
+          <div style="text-align:center;border-bottom:2px solid #1e293b;padding-bottom:12px;margin-bottom:22px;">
+            <h1 style="margin:0;font-size:24px;">${escapeHtml(state.settings.schoolName)}</h1>
+            <div style="font-size:12px;color:#475569;margin-top:4px;">${escapeHtml(state.settings.address || '')} | Phone: ${escapeHtml(state.settings.phone || '')}</div>
+            <div style="display:inline-block;margin-top:12px;padding:5px 18px;border:1.5px solid #1e293b;font-weight:700;font-size:15px;">BONAFIDE CERTIFICATE</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:24px;">
+            <span><b>Ref No:</b> BF/${new Date().getFullYear()}/${escapeHtml(s.admissionNo || '001')}</span>
+            <span><b>Date:</b> ${escapeHtml(issueDate)}</span>
+          </div>
+          ${s.photo ? `<img src="${s.photo}" style="float:right;width:86px;height:104px;object-fit:cover;border:1px solid #94a3b8;margin-left:16px;border-radius:4px;" />` : ''}
+          <p style="font-size:15px;line-height:2;text-align:justify;">
+            This is to certify that <b>${escapeHtml(s.name)}</b>, S/o / D/o <b>${escapeHtml(s.fatherName || '________')}</b>
+            ${s.motherName ? `and <b>${escapeHtml(s.motherName)}</b>` : ''}, bearing Admission No. <b>${escapeHtml(s.admissionNo || '-')}</b>,
+            is a bonafide student of this institution studying in <b>${escapeHtml(s.className)}</b> (Roll No: <b>${escapeHtml(s.rollNo || '-')}</b>)
+            for the academic session <b>${escapeHtml(state.settings.session || '2026-27')}</b>.
+          </p>
+          <p style="font-size:15px;line-height:2;">To the best of my knowledge, he/she bears a good moral character. We wish him/her success in future endeavors.</p>
+          <div style="display:flex;justify-content:space-between;margin-top:64px;font-size:13px;font-weight:700;">
+            <span>School Seal</span>
+            <span style="text-align:center;">${escapeHtml(state.settings.principalName || 'Principal')}<br/><span style="font-weight:400;font-size:11px;">Principal Signature</span></span>
+          </div>
+        </div>
+      `);
+    }
+
+    function printIDCard(sid) {
+      const s = state.students.find(x => x.id === sid);
+      if (!s) return;
+      printHtml(`
+        <div style="width:260px;margin:20px auto;border:2px solid #1e3a8a;border-radius:12px;overflow:hidden;font-family:system-ui,sans-serif;text-align:center;color:#111;">
+          <div style="background:#1e3a8a;color:#fff;padding:10px;">
+            <b style="font-size:14px;">${escapeHtml(state.settings.schoolName)}</b><br/>
+            <span style="font-size:10px;">Session ${escapeHtml(state.settings.session)}</span>
+          </div>
+          <div style="padding:14px;">
+            ${s.photo ? `<img src="${s.photo}" style="width:76px;height:88px;object-fit:cover;border:2px solid #1e3a8a;border-radius:6px;margin-bottom:8px;" />` : `<div style="width:76px;height:88px;margin:0 auto 8px;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:28px;">👤</div>`}
+            <div style="font-weight:800;font-size:15px;">${escapeHtml(s.name)}</div>
+            <div style="font-size:12px;color:#334155;margin:4px 0;">${escapeHtml(s.className)} • Roll: ${escapeHtml(s.rollNo || '-')}</div>
+            <div style="font-size:11px;color:#475569;margin-bottom:8px;">Father: ${escapeHtml(s.fatherName || '-')}<br/>Ph: ${escapeHtml(s.phone || '-')}</div>
+            ${generateOfflineQRSvg(`${s.admissionNo}|${s.name}|${s.className}`, 54)}
+          </div>
+        </div>
+      `);
+    }
+
+    function renderNotices(el) {
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>Printable Diary Notice Slips (4 per A4)</h3></div>
+          <textarea id="noticeText" rows="3" placeholder="Type holiday notice, exam date, or PTM reminder..."></textarea>
+          <div style="margin-top:10px;">
+            <button class="btn btn-sm" onclick="window.smsApp.printNoticeSlips()">🖨 Print 4 Slips</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Offline-to-Online WhatsApp Queue (${state.waQueue.length})</h3>
+            <button class="btn btn-outline btn-sm" onclick="window.smsApp.clearWAQueue()">Clear Queue</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Student</th><th>Phone</th><th>Message</th><th>Action</th></tr></thead>
+              <tbody>
+                ${state.waQueue.map(w => `
+                  <tr>
+                    <td><b>${escapeHtml(w.name)}</b></td>
+                    <td>${escapeHtml(w.phone)}</td>
+                    <td style="font-size:12px;">${escapeHtml(w.msg)}</td>
+                    <td><a class="btn btn-success btn-sm" target="_blank" href="https://wa.me/91${String(w.phone).replace(/\D/g, '')}?text=${encodeURIComponent(w.msg)}">Send WA</a></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--muted)">No queued messages.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function printNoticeSlips() {
+      const txt = document.getElementById('noticeText').value.trim() || 'Important School Notice';
+      const slip = `
+        <div style="border:1.5px dashed #334155;padding:14px;font-family:system-ui,sans-serif;height:120px;color:#111;">
+          <b>${escapeHtml(state.settings.schoolName)}</b> <span style="float:right;font-size:11px;">${todayISO()}</span>
+          <p style="font-size:13px;margin:10px 0;">${escapeHtml(txt)}</p>
+          <div style="text-align:right;font-size:11px;font-weight:700;">${escapeHtml(state.settings.principalName)}</div>
+        </div>
+      `;
+      printHtml(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">${slip.repeat(4)}</div>`);
+    }
+
+    function renderLedger(el) {
+      const inc = state.ledger.filter(l => l.type === 'income').reduce((a, b) => a + Number(b.amount || 0), 0);
+      const exp = state.ledger.filter(l => l.type === 'expense').reduce((a, b) => a + Number(b.amount || 0), 0);
+      el.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Total Income</div><div class="kpi-val" style="color:var(--success)">${fmtINR(inc)}</div></div>
+          <div class="kpi"><div class="kpi-label">Total Expenses</div><div class="kpi-val" style="color:var(--danger)">${fmtINR(exp)}</div></div>
+          <div class="kpi"><div class="kpi-label">Cash in Hand</div><div class="kpi-val">${fmtINR(inc - exp)}</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Add Petty Cash Entry</h3></div>
+          <form id="ledgerForm" class="grid-3">
+            <div><label>Type</label><select id="lType"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+            <div><label>Description</label><input id="lTitle" required placeholder="e.g. Diesel, Chalk, Tea" /></div>
+            <div><label>Amount (₹)</label><input id="lAmt" type="number" min="1" required /></div>
+            <div style="grid-column:1/-1;"><button class="btn btn-sm" type="submit">Add Entry</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th></tr></thead>
+              <tbody>
+                ${state.ledger.slice().reverse().map(l => `
+                  <tr>
+                    <td>${escapeHtml(l.date)}</td>
+                    <td><span class="badge ${l.type === 'income' ? 'badge-green' : 'badge-red'}">${l.type}</span></td>
+                    <td>${escapeHtml(l.title)}</td>
+                    <td><b>${fmtINR(l.amount)}</b></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      document.getElementById('ledgerForm').onsubmit = async e => {
+        e.preventDefault();
+        state.ledger.push({ id: uid('l'), date: todayISO(), type: document.getElementById('lType').value, title: document.getElementById('lTitle').value.trim(), amount: Number(document.getElementById('lAmt').value) });
+        await saveStateToDB();
+        showToast('Entry added!');
+        render();
+      };
+    }
+
+    function renderStaff(el) {
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head"><h3>Staff & Salary Slips</h3><button class="btn btn-sm" onclick="window.smsApp.addStaff()">+ Add Staff</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Monthly Salary</th><th>Unpaid Leaves</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.staff.map(st => `
+                  <tr>
+                    <td><b>${escapeHtml(st.name)}</b></td>
+                    <td>${escapeHtml(st.role)}</td>
+                    <td>${escapeHtml(st.phone || '-')}</td>
+                    <td>${fmtINR(st.salary)}</td>
+                    <td>${st.unpaidLeaves || 0}</td>
+                    <td><button class="btn btn-outline btn-sm" onclick="window.smsApp.printSalarySlip('${st.id}')">Salary Slip</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addStaff() {
+      showModal('Add Staff Member', `
+        <form id="staffForm">
+          <div class="grid-2">
+            <div><label>Name *</label><input id="stName" required /></div>
+            <div><label>Role</label><input id="stRole" placeholder="Teacher / Clerk" /></div>
+            <div><label>Phone</label><input id="stPhone" /></div>
+            <div><label>Monthly Salary (₹)</label><input id="stSal" type="number" min="0" value="15000" /></div>
+          </div>
+          <div style="margin-top:14px;text-align:right;"><button class="btn" type="submit">Save Staff</button></div>
+        </form>
+      `);
+      document.getElementById('staffForm').onsubmit = async e => {
+        e.preventDefault();
+        state.staff.push({ id: uid('st'), name: document.getElementById('stName').value.trim(), role: document.getElementById('stRole').value.trim(), phone: document.getElementById('stPhone').value.trim(), salary: Number(document.getElementById('stSal').value) || 0, unpaidLeaves: 0 });
+        await saveStateToDB();
+        closeModal();
+        showToast('Staff added!');
+        render();
+      };
+    }
+
+    function printSalarySlip(id) {
+      const st = state.staff.find(x => x.id === id);
+      if (!st) return;
+      const ded = Math.round((st.salary / 30) * (st.unpaidLeaves || 0));
+      printHtml(`
+        <div style="border:1.5px solid #1e293b;padding:24px;max-width:520px;margin:0 auto;font-family:system-ui,sans-serif;color:#111;">
+          <h2 style="margin:0;text-align:center;">${escapeHtml(state.settings.schoolName)}</h2>
+          <p style="text-align:center;font-size:12px;margin:4px 0 16px;">SALARY SLIP • ${todayISO()}</p>
+          <div><b>Name:</b> ${escapeHtml(st.name)} (${escapeHtml(st.role)})</div>
+          <div><b>Gross Salary:</b> ${fmtINR(st.salary)}</div>
+          <div><b>Deduction (Unpaid Leaves):</b> ${fmtINR(ded)}</div>
+          <div style="margin-top:10px;font-size:16px;"><b>Net Payable: ${fmtINR(st.salary - ded)}</b></div>
+          <div style="margin-top:36px;text-align:right;font-weight:700;">${escapeHtml(state.settings.principalName)}</div>
+        </div>
+      `);
+    }
+
+    function renderBackup(el) {
+      el.innerHTML = `
+        <div class="card">
+          <h3>💾 Export & Restore Offline Data</h3>
+          <p style="font-size:13px;color:var(--muted);">Export a weekly JSON backup to a USB pendrive so your school records are always safe.</p>
+          <div class="row-actions" style="margin-bottom:18px;">
+            <button class="btn" onclick="window.smsApp.exportJSON()">⬇️ Export JSON Backup</button>
+            <button class="btn btn-outline" onclick="window.smsApp.exportStudentsCSV()">⬇️ Export Students CSV</button>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:14px;">
+            <label>Restore from JSON Backup File</label>
+            <input type="file" id="restoreFile" accept=".json" style="max-width:340px;margin-bottom:10px;" />
+            <br/>
+            <button class="btn btn-danger btn-sm" id="restoreBtn">Validate & Restore Backup</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('restoreBtn').onclick = () => {
+        const file = document.getElementById('restoreFile').files[0];
+        if (!file) return showToast('Please choose a JSON backup file first.', 'warning');
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed.settings || !Array.isArray(parsed.students)) {
+              return showToast('Invalid backup file format.', 'error');
+            }
+            confirmDialog('This will replace all current school records with the selected backup. Continue?', async () => {
+              state = parsed;
+              await saveStateToDB();
+              applyTheme();
+              showToast('Backup restored successfully!');
+              render();
+            });
+          } catch (e) {
+            showToast('Could not parse JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+    }
+
+    function renderSettings(el) {
+      const cfg = getSyncConfig();
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <h3>☁️ Real-Time Cloud Sync (Firebase — ₹0 Free)</h3>
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+              <input type="checkbox" id="syncEnabled" ${cfg.enabled ? 'checked' : ''} style="width:auto;" /> Enable Auto-Sync
+            </label>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:0;">
+            Enter the same <b>Firebase Database URL</b> &amp; <b>School Code</b> on Admin PC and Teachers' phones so PINs, classes, attendance &amp; marks sync automatically in real time.
+          </p>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div><label>Firebase Realtime DB URL</label><input id="syncDbUrl" placeholder="https://your-school-default-rtdb.firebaseio.com" value="${escapeHtml(cfg.dbUrl || '')}" /></div>
+            <div><label>School Code (Unique ID)</label><input id="syncSchoolCode" placeholder="e.g. NCS01" value="${escapeHtml(cfg.schoolCode || 'SCHOOL01')}" /></div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-sm" id="saveSyncBtn">Save Sync Settings</button>
+            <button class="btn btn-outline btn-sm" onclick="window.smsApp.forcePushCloud()">⬆️ Push Local to Cloud</button>
+            <button class="btn btn-outline btn-sm" onclick="window.smsApp.forcePullCloud()">⬇️ Pull Latest from Cloud</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>School Profile & Principal Details</h3></div>
+          <form id="settingsForm">
+            <div class="grid-2">
+              <div><label>School Name</label><input id="setSchool" value="${escapeHtml(state.settings.schoolName)}" required /></div>
+              <div><label>Principal Name</label><input id="setPrincipal" value="${escapeHtml(state.settings.principalName)}" required /></div>
+              <div><label>Address</label><input id="setAddr" value="${escapeHtml(state.settings.address)}" /></div>
+              <div><label>Phone</label><input id="setPhone" value="${escapeHtml(state.settings.phone)}" /></div>
+              <div><label>Academic Session</label><input id="setSession" value="${escapeHtml(state.settings.session)}" /></div>
+            </div>
+            <div style="margin-top:12px;"><button class="btn btn-sm" type="submit">Save School Profile</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>User Logins, Class Teachers & Access Boundaries</h3>
+            <button class="btn btn-sm" onclick="window.smsApp.addUserModal()">+ Add Teacher</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Username</th><th>PIN</th><th>Role / Class</th><th>Access Boundaries</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${state.users.map(u => `
+                  <tr>
+                    <td><b>${escapeHtml(u.name)}</b></td>
+                    <td><code>${escapeHtml(u.username)}</code></td>
+                    <td><code>${escapeHtml(u.pin)}</code></td>
+                    <td>${u.role === 'admin' ? '<span class="badge badge-blue">Admin</span>' : `<span class="badge badge-green">${escapeHtml(u.assignedClass || 'All')}</span>`}</td>
+                    <td>
+                      ${u.role === 'admin' ? 'Full Access' : `
+                        <div class="perm-checks">
+                          <label><input type="checkbox" ${u.permissions?.students ? 'checked' : ''} onchange="window.smsApp.togglePerm('${u.id}','students',this.checked)" /> Students</label>
+                          <label><input type="checkbox" ${u.permissions?.attendance ? 'checked' : ''} onchange="window.smsApp.togglePerm('${u.id}','attendance',this.checked)" /> Attendance</label>
+                          <label><input type="checkbox" ${u.permissions?.marks ? 'checked' : ''} onchange="window.smsApp.togglePerm('${u.id}','marks',this.checked)" /> Marks</label>
+                          <label><input type="checkbox" ${u.permissions?.notices ? 'checked' : ''} onchange="window.smsApp.togglePerm('${u.id}','notices',this.checked)" /> Notices</label>
+                          <label><input type="checkbox" ${u.permissions?.allClasses ? 'checked' : ''} onchange="window.smsApp.togglePerm('${u.id}','allClasses',this.checked)" /> All Classes</label>
+                        </div>
+                      `}
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="btn btn-outline btn-sm" onclick="window.smsApp.editUserModal('${u.id}')">Edit</button>
+                        ${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteUser('${u.id}')">Del</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('saveSyncBtn').onclick = () => {
+        const nextCfg = {
+          enabled: document.getElementById('syncEnabled').checked,
+          dbUrl: document.getElementById('syncDbUrl').value.trim(),
+          schoolCode: document.getElementById('syncSchoolCode').value.trim() || 'SCHOOL01'
+        };
+        saveSyncConfig(nextCfg);
+        startSyncLoop();
+        showToast(nextCfg.enabled ? 'Real-Time Cloud Sync enabled!' : 'Switched to Local Only mode.');
+        updateSyncBadgeUI();
+      };
+
+      document.getElementById('settingsForm').onsubmit = async e => {
+        e.preventDefault();
+        state.settings.schoolName = document.getElementById('setSchool').value.trim();
+        state.settings.principalName = document.getElementById('setPrincipal').value.trim();
+        state.settings.address = document.getElementById('setAddr').value.trim();
+        state.settings.phone = document.getElementById('setPhone').value.trim();
+        state.settings.session = document.getElementById('setSession').value.trim();
+        await saveStateToDB();
+        showToast('School profile updated!');
+        render();
+      };
+    }
+
+    function addUserModal() { editUserModal(''); }
+    function editUserModal(id) {
+      const u = id ? state.users.find(x => x.id === id) : null;
+      showModal(u ? 'Edit User / PIN' : 'Add Class Teacher', `
+        <form id="userForm">
+          <div class="grid-2">
+            <div><label>Full Name *</label><input id="uName" value="${escapeHtml(u?.name || '')}" required /></div>
+            <div><label>Username *</label><input id="uUser" value="${escapeHtml(u?.username || '')}" required /></div>
+            <div><label>PIN / Password *</label><input id="uPin" value="${escapeHtml(u?.pin || '')}" required /></div>
+            <div><label>Role</label>
+              <select id="uRole">
+                <option value="teacher" ${u?.role !== 'admin' ? 'selected' : ''}>Teacher</option>
+                <option value="admin" ${u?.role === 'admin' ? 'selected' : ''}>Admin / Principal</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;"><label>Assigned Class (for Teacher)</label>
+              <select id="uClass">
+                <option value="">All Classes</option>
+                ${state.settings.classes.map(c => `<option value="${escapeHtml(c.name)}" ${u?.assignedClass === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:14px;text-align:right;"><button class="btn" type="submit">Save User</button></div>
+        </form>
+      `);
+      document.getElementById('userForm').onsubmit = async e => {
+        e.preventDefault();
+        const rec = {
+          id: u ? u.id : uid('u'),
+          name: document.getElementById('uName').value.trim(),
+          username: document.getElementById('uUser').value.trim(),
+          pin: document.getElementById('uPin').value.trim(),
+          role: document.getElementById('uRole').value,
+          assignedClass: document.getElementById('uClass').value,
+          permissions: u?.permissions || { students: true, attendance: true, marks: true, notices: true, allClasses: false }
+        };
+        if (u) {
+          const idx = state.users.findIndex(x => x.id === u.id);
+          state.users[idx] = rec;
+          if (currentUser.id === rec.id) currentUser = rec;
+        } else {
+          state.users.push(rec);
+        }
+        await saveStateToDB();
+        closeModal();
+        showToast('User saved!');
+        render();
+      };
+    }
+
+    async function togglePerm(uidVal, key, val) {
+      const u = state.users.find(x => x.id === uidVal);
+      if (!u) return;
+      if (!u.permissions) u.permissions = {};
+      u.permissions[key] = val;
+      await saveStateToDB();
+      showToast('Permission updated.');
+    }
+
+    function deleteUser(id) {
+      confirmDialog('Delete this user login?', async () => {
+        state.users = state.users.filter(u => u.id !== id);
+        await saveStateToDB();
+        showToast('User deleted.');
+        render();
+      });
+    }
+
+    function exportJSON() {
+      downloadFile(`School_Backup_${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json');
+      showToast('JSON backup downloaded!');
+    }
+
+    function exportStudentsCSV() {
+      const header = ['Admission No', 'Roll No', 'Name', 'Class', 'Father Name', 'Mother Name', 'Phone', 'Family ID', 'Status'].map(csvCell).join(',');
+      const rows = state.students.map(s => [s.admissionNo, s.rollNo, s.name, s.className, s.fatherName, s.motherName, s.phone, s.familyId, s.status].map(csvCell).join(','));
+      downloadFile(`Students_${todayISO()}.csv`, [header, ...rows].join('\n'), 'text/csv;charset=utf-8;');
+    }
+
+    window.smsApp = {
+      goTab: tab => { currentTab = tab; document.getElementById('sidebar')?.classList.remove('open'); render(); },
+      logout: () => { currentUser = null; render(); },
+      toggleDark: async () => { state.settings.darkMode = !state.settings.darkMode; applyTheme(); await saveStateToDB(); render(); },
+      syncNow: async () => {
+        const cfg = getSyncConfig();
+        if (!cfg.enabled || !getCloudEndpoint(cfg)) {
+          showToast('Configure Cloud Sync in Settings first.', 'warning');
+          return;
+        }
+        await pullFromCloud(false);
+      },
+      forcePushCloud: () => pushToCloud(false),
+      forcePullCloud: () => pullFromCloud(false),
+      closeModal,
+      openStudentModal,
+      viewStudent,
+      deleteStudent,
+      setFeeMode: m => { feeMode = m; render(); },
+      voidReceipt,
+      printFeeReceipt,
+      setAttLocal,
+      markAllPresent,
+      saveAttendance,
+      setRollNo,
+      autoRollNo,
+      printMonthlyAttendanceGrid,
+      saveMarks,
+      printReportCard,
+      printAdmitCards,
+      printTransferCertificate,
+      printBonafideCertificate,
+      printIDCard,
+      printNoticeSlips,
+      clearWAQueue: async () => { state.waQueue = []; await saveStateToDB(); render(); },
+      addStaff,
+      printSalarySlip,
+      exportJSON,
+      exportStudentsCSV,
+      addUserModal,
+      editUserModal,
+      togglePerm,
+      deleteUser,
+      compressPhotoFile
+    };
+
+    window.addEventListener('online', () => {
+      const cfg = getSyncConfig();
+      if (cfg.enabled && getCloudEndpoint(cfg)) pushToCloud(true);
+    });
+    window.addEventListener('offline', () => {
+      const cfg = getSyncConfig();
+      if (cfg.enabled) { syncStatus = 'offline'; updateSyncBadgeUI(); }
+    });
+
+    (async () => {
+      state = (await loadStateFromDB()) || buildSeedState();
+      lastLocalUpdatedAt = Number(state._updatedAt || 0);
+      applyTheme();
+      startSyncLoop();
+      render();
+    })();
+  </script>
+</body>
+</html>
