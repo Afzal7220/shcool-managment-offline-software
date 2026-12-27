@@ -519,6 +519,7 @@
     (function () {
       const DB_NAME = 'OfflineSMS_DB_v1';
       const DB_STORE = 'state';
+      const SESSION_USER_KEY = `${DB_NAME}_session_user`;
       const MONTHS = ['April','May','June','July','August','September','October','November','December','January','February','March'];
       const DEFAULT_SUBJECTS = ['Hindi','English','Mathematics','Science','Social Science','Computer / IT'];
 
@@ -1045,6 +1046,12 @@
         const u = state.users.find(x => x.username.toLowerCase() === String(username).trim().toLowerCase() && String(x.pin) === String(pin).trim());
         if (!u) return showToast('Invalid username or PIN.', 'danger');
         currentUser = u;
+        try {
+          sessionStorage.setItem(SESSION_USER_KEY, u.id);
+        } catch (error) {
+          console.warn('Unable to preserve login through reload:', error);
+          showToast('Login session could not be saved for page reloads.', 'warning');
+        }
         activeTab = 'dashboard';
         render();
         startSyncLoop();
@@ -1052,6 +1059,11 @@
 
       function logout() {
         currentUser = null;
+        try {
+          sessionStorage.removeItem(SESSION_USER_KEY);
+        } catch (error) {
+          console.warn('Unable to clear saved login session:', error);
+        }
         sidebarOpen = false;
         if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
         render();
@@ -2878,7 +2890,17 @@
       };
 
       // Init
-      loadStateFromDB().then(() => render());
+      loadStateFromDB().then(() => {
+        try {
+          const userId = sessionStorage.getItem(SESSION_USER_KEY);
+          currentUser = state.users.find(user => user.id === userId) || null;
+          if (userId && !currentUser) sessionStorage.removeItem(SESSION_USER_KEY);
+        } catch (error) {
+          console.warn('Unable to restore login session:', error);
+        }
+        render();
+        if (currentUser) startSyncLoop();
+      });
     })();
   </script>
   <script>
