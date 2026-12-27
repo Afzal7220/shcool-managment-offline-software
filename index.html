@@ -519,6 +519,7 @@
     (function () {
       const DB_NAME = 'OfflineSMS_DB_v1';
       const DB_STORE = 'state';
+      const BACKUP_STORE = 'backup_history';
       const SESSION_USER_KEY = `${DB_NAME}_session_user`;
       const MONTHS = ['April','May','June','July','August','September','October','November','December','January','February','March'];
       const DEFAULT_SUBJECTS = ['Hindi','English','Mathematics','Science','Social Science','Computer / IT'];
@@ -572,6 +573,9 @@
       let sidebarOpen = false;
       let syncStatus = 'local'; // local | syncing | synced | offline
       let syncTimer = null;
+      let backupHistory = [];
+      let lastCloudBackupWarningAt = 0;
+      let backupSyncInProgress = false;
 
       // Helpers
       const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -900,8 +904,12 @@
       function openIDB() {
         return new Promise((resolve, reject) => {
           if (!window.indexedDB) return reject(new Error('No IndexedDB'));
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+          const req = indexedDB.open(DB_NAME, 2);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+            if (!db.objectStoreNames.contains(BACKUP_STORE)) db.createObjectStore(BACKUP_STORE, { keyPath: 'id' });
+          };
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
         });
@@ -950,10 +958,117 @@
           ok = true;
         } catch (e) {}
         if (!ok) showToast('Storage write failed! Check browser settings.', 'danger');
+        await createAutomaticBackup();
         if (pushCloud && state.settings.firebase.enabled && state.settings.firebase.dbUrl) {
           pushToFirebase();
         }
         return ok;
+      }
+
+      async function storeAutomaticBackup(record) {
+        const db = await openIDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_STORE, 'readwrite');
+          tx.objectStore(BACKUP_STORE).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || new Error('Automatic backup could not be written.'));
+          tx.onabort = () => reject(tx.error || new Error('Automatic backup write was aborted.'));
+        });
+      }
+
+      async function getLocalAutomaticBackups() {
+        const db = await openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_STORE, 'readonly');
+          const request = tx.objectStore(BACKUP_STORE).getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Automatic backups could not be read.'));
+        });
+      }
+
+      function getFirebaseBackupsEndpoint(id = '') {
+        const endpoint = getFirebaseEndpoint();
+        if (!endpoint) return '';
+        return endpoint.replace(/\/state\.json$/, `/backups${id ? `/${encodeURIComponent(id)}` : ''}.json`);
+      }
+
+      function reportCloudBackupFailure(error, localBackupSaved = true) {
+        console.warn('Automatic cloud backup failed:', error);
+        if (Date.now() - lastCloudBackupWarningAt > 60000) {
+          lastCloudBackupWarningAt = Date.now();
+          showToast(
+            localBackupSaved
+              ? 'Cloud backup failed. Local backup is retained and cloud upload will retry.'
+              : 'Cloud backup failed and this change could not be saved to local backup storage.',
+            'warning'
+          );
+        }
+      }
+
+      async function uploadAutomaticBackup(record) {
+        const url = getFirebaseBackupsEndpoint(record.id);
+        if (!url) return;
+        const response = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...record, cloudSynced: true })
+        });
+        if (!response.ok) throw new Error(`Cloud backup request failed (${response.status}).`);
+        record.cloudSynced = true;
+        try {
+          await storeAutomaticBackup(record);
+        } catch (error) {
+          console.warn('Cloud backup succeeded but its local sync status could not be updated:', error);
+        }
+      }
+
+      async function createAutomaticBackup() {
+        let snapshot;
+        try {
+          snapshot = JSON.parse(JSON.stringify(state));
+        } catch (error) {
+          console.error('Could not prepare an automatic backup:', error);
+          showToast('Automatic backup could not be prepared.', 'danger');
+          return;
+        }
+        const record = {
+          id: uid('backup'),
+          createdAt: new Date().toISOString(),
+          state: snapshot,
+          cloudSynced: false
+        };
+        let localBackupSaved = false;
+        try {
+          await storeAutomaticBackup(record);
+          localBackupSaved = true;
+        } catch (error) {
+          console.error('Local automatic backup failed:', error);
+          showToast('Local automatic backup failed. Existing backups were not deleted.', 'danger');
+        }
+        if (state.settings.firebase.enabled && state.settings.firebase.dbUrl) {
+          uploadAutomaticBackup(record).catch(error => reportCloudBackupFailure(error, localBackupSaved));
+        }
+      }
+
+      async function syncPendingCloudBackups() {
+        if (backupSyncInProgress || !state.settings.firebase.enabled || !state.settings.firebase.dbUrl) return;
+        backupSyncInProgress = true;
+        try {
+          const pending = (await getLocalAutomaticBackups()).filter(record => !record.cloudSynced);
+          for (const record of pending) {
+            try {
+              await uploadAutomaticBackup(record);
+            } catch (error) {
+              reportCloudBackupFailure(error);
+              break;
+            }
+          }
+        } catch (error) {
+          console.error('Could not read pending automatic backups:', error);
+          showToast('Pending backups could not be prepared for cloud sync.', 'warning');
+        } finally {
+          backupSyncInProgress = false;
+        }
       }
 
       // Firebase REST Real-Time Sync
@@ -1033,8 +1148,12 @@
       function startSyncLoop() {
         if (syncTimer) clearInterval(syncTimer);
         if (state.settings.firebase.enabled && state.settings.firebase.dbUrl) {
+          syncPendingCloudBackups();
           pullFromFirebase(false);
-          syncTimer = setInterval(() => pullFromFirebase(false), 8000);
+          syncTimer = setInterval(() => {
+            syncPendingCloudBackups();
+            pullFromFirebase(false);
+          }, 8000);
         } else {
           syncStatus = 'local';
           updateSyncPill();
@@ -2464,7 +2583,7 @@
         return `
           <div class="card">
             <h3 class="card-title" style="margin-bottom:10px;">Export & Restore JSON Backup</h3>
-            <p style="font-size:13px;color:var(--muted);">Keep a weekly backup file safe on a USB drive or Google Drive.</p>
+            <p style="font-size:13px;color:var(--muted);">Download a portable JSON copy to keep outside this device.</p>
             <div class="row-actions" style="margin-bottom:16px;">
               <button class="btn btn-sm" onclick="window.smsApp.exportBackup()">⬇ Export JSON Backup</button>
             </div>
@@ -2474,8 +2593,109 @@
               <button class="btn btn-outline btn-sm" onclick="window.smsApp.restoreBackup()">Validate & Restore</button>
             </div>
           </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">Automatic Backup History</h3>
+            <p style="font-size:13px;color:var(--muted);">
+              Each saved change creates a backup in this browser and, when Firebase sync is enabled, in Firebase. Old backups are never automatically deleted. Browser backups stay on this device.
+            </p>
+            <div class="row-actions">
+              <select id="automaticBackupSelect" aria-label="Automatic backup history" style="max-width:420px;">
+                <option value="">Loading backups...</option>
+              </select>
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.loadAutomaticBackups()">↻ Refresh</button>
+              <button class="btn btn-sm" onclick="window.smsApp.restoreAutomaticBackup()">Restore Selected Backup</button>
+            </div>
+            <p id="automaticBackupStatus" style="font-size:12px;color:var(--muted);margin-bottom:0;">Loading backup history...</p>
+          </div>
         `;
       }
+      async function loadAutomaticBackups() {
+        const select = document.getElementById('automaticBackupSelect');
+        const status = document.getElementById('automaticBackupStatus');
+        if (!select || !status) return;
+        status.textContent = 'Loading backup history...';
+        const backups = new Map();
+        let localReadFailed = false;
+        let cloudReadFailed = false;
+        try {
+          for (const record of await getLocalAutomaticBackups()) {
+            if (record && record.id && record.state) backups.set(record.id, { ...record, source: 'This device' });
+          }
+        } catch (error) {
+          console.error('Could not load local automatic backups:', error);
+          localReadFailed = true;
+        }
+        if (state.settings.firebase.enabled && state.settings.firebase.dbUrl) {
+          try {
+            const response = await fetch(getFirebaseBackupsEndpoint());
+            if (!response.ok) throw new Error(`Cloud backup request failed (${response.status}).`);
+            const remoteBackups = await response.json();
+            if (remoteBackups && typeof remoteBackups === 'object') {
+              for (const [id, record] of Object.entries(remoteBackups)) {
+                if (!record || !record.state) continue;
+                const localRecord = backups.get(id);
+                backups.set(id, {
+                  ...(localRecord || record),
+                  source: localRecord ? 'This device + Firebase' : 'Firebase'
+                });
+              }
+            }
+          } catch (error) {
+            console.error('Could not load Firebase automatic backups:', error);
+            cloudReadFailed = true;
+          }
+        }
+        backupHistory = [...backups.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+        select.innerHTML = backupHistory.length
+          ? backupHistory.map((record, index) => {
+            const date = new Date(record.createdAt);
+            const label = Number.isNaN(date.getTime()) ? record.createdAt : date.toLocaleString();
+            return `<option value="${index}">${escapeHtml(label)} — ${escapeHtml(record.source)}</option>`;
+          }).join('')
+          : '<option value="">No automatic backups found</option>';
+        const messages = [`${backupHistory.length} backup${backupHistory.length === 1 ? '' : 's'} available; old backups are not automatically deleted.`];
+        if (localReadFailed) messages.push('Could not read backups on this device.');
+        if (cloudReadFailed) messages.push('Could not read Firebase backups.');
+        if (!state.settings.firebase.enabled || !state.settings.firebase.dbUrl) messages.push('Firebase is not configured; pending backups will upload after it is enabled.');
+        status.textContent = messages.join(' ');
+      }
+
+      function restoreAutomaticBackup() {
+        const selectedIndex = Number(document.getElementById('automaticBackupSelect')?.value);
+        const backup = Number.isInteger(selectedIndex) ? backupHistory[selectedIndex] : null;
+        if (!backup || !backup.state) return showToast('Select an automatic backup first.', 'warning');
+        confirmDialog(`Restore the backup from ${new Date(backup.createdAt).toLocaleString()}? Current data will be replaced.`, async () => {
+          try {
+            if (!backup.state.settings || !Array.isArray(backup.state.students)) throw new Error('Invalid backup format');
+            const previousState = state;
+            state = normalizeState(backup.state);
+            migrateLegacyFeePeriods();
+            const saved = await saveStateToDB();
+            if (!saved) {
+              state = previousState;
+              showToast('Could not save restored data. Current data was kept.', 'danger');
+              render();
+              return;
+            }
+            if (currentUser) {
+              currentUser = state.users.find(user => user.id === currentUser.id) || null;
+              if (!currentUser) {
+                try { sessionStorage.removeItem(SESSION_USER_KEY); } catch (error) {
+                  console.warn('Unable to clear login session after restore:', error);
+                }
+                if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+              }
+            }
+            applyTheme();
+            showToast('Automatic backup restored successfully!');
+            render();
+          } catch (error) {
+            console.error('Automatic backup restore failed:', error);
+            showToast('Could not restore the selected backup.', 'danger');
+          }
+        });
+      }
+
       function exportBackup() {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -2874,6 +3094,7 @@
         else if (activeTab === 'marks') bindMarksEvents();
         else if (activeTab === 'notices') bindNoticeEvents();
         else if (activeTab === 'ledger') bindLedgerEvents();
+        else if (activeTab === 'backup') loadAutomaticBackups();
         else if (activeTab === 'settings') bindSettingsEvents();
         if (window.smsRefreshInstallButton) window.smsRefreshInstallButton();
       }
@@ -2886,6 +3107,7 @@
         printFeeReceipt, voidFeeReceipt, queueDefaultersWA, printMonthlyAttendance, printReportCard, printAdmitCard,
         printNotice, deleteNotice, removeWA,
         deleteLedger, openStaffModal, payStaffSalary, deleteStaff, exportBackup, restoreBackup,
+        loadAutomaticBackups, restoreAutomaticBackup,
         removeSchoolLogo, addClassRow, updateClassRow, deleteClassRow, addUserModal, editUserPinModal, deleteUser
       };
 
