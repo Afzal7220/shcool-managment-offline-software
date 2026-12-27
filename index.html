@@ -520,6 +520,7 @@
       const DB_NAME = 'OfflineSMS_DB_v1';
       const DB_STORE = 'state';
       const BACKUP_STORE = 'backup_history';
+      const LATEST_BACKUP_ID = 'latest';
       const SESSION_USER_KEY = `${DB_NAME}_session_user`;
       const MONTHS = ['April','May','June','July','August','September','October','November','December','January','February','March'];
       const DEFAULT_SUBJECTS = ['Hindi','English','Mathematics','Science','Social Science','Computer / IT'];
@@ -969,7 +970,9 @@
         const db = await openIDB();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(BACKUP_STORE, 'readwrite');
-          tx.objectStore(BACKUP_STORE).put(record);
+          const store = tx.objectStore(BACKUP_STORE);
+          store.clear();
+          store.put({ ...record, id: LATEST_BACKUP_ID });
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error || new Error('Automatic backup could not be written.'));
           tx.onabort = () => reject(tx.error || new Error('Automatic backup write was aborted.'));
@@ -1006,15 +1009,18 @@
       }
 
       async function uploadAutomaticBackup(record) {
-        const url = getFirebaseBackupsEndpoint(record.id);
+        const url = getFirebaseBackupsEndpoint();
         if (!url) return;
         const response = await fetch(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...record, cloudSynced: true })
+          body: JSON.stringify({
+            [LATEST_BACKUP_ID]: { ...record, id: LATEST_BACKUP_ID, cloudSynced: true }
+          })
         });
         if (!response.ok) throw new Error(`Cloud backup request failed (${response.status}).`);
         record.cloudSynced = true;
+        record.id = LATEST_BACKUP_ID;
         try {
           await storeAutomaticBackup(record);
         } catch (error) {
@@ -1032,7 +1038,7 @@
           return;
         }
         const record = {
-          id: uid('backup'),
+          id: LATEST_BACKUP_ID,
           createdAt: new Date().toISOString(),
           state: snapshot,
           cloudSynced: false
@@ -1054,13 +1060,16 @@
         if (backupSyncInProgress || !state.settings.firebase.enabled || !state.settings.firebase.dbUrl) return;
         backupSyncInProgress = true;
         try {
-          const pending = (await getLocalAutomaticBackups()).filter(record => !record.cloudSynced);
-          for (const record of pending) {
+          const records = await getLocalAutomaticBackups();
+          const pending = records
+            .filter(record => record && record.state && !record.cloudSynced)
+            .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+          if (pending) {
+            await storeAutomaticBackup(pending);
             try {
-              await uploadAutomaticBackup(record);
+              await uploadAutomaticBackup(pending);
             } catch (error) {
               reportCloudBackupFailure(error);
-              break;
             }
           }
         } catch (error) {
@@ -2596,7 +2605,7 @@
           <div class="card">
             <h3 class="card-title" style="margin-bottom:8px;">Automatic Backup History</h3>
             <p style="font-size:13px;color:var(--muted);">
-              Each saved change creates a backup in this browser and, when Firebase sync is enabled, in Firebase. Old backups are never automatically deleted. Browser backups stay on this device.
+              Each saved change updates the single latest backup in this browser and, when Firebase sync is enabled, in Firebase. Browser backups stay on this device.
             </p>
             <div class="row-actions">
               <select id="automaticBackupSelect" aria-label="Automatic backup history" style="max-width:420px;">
@@ -2645,7 +2654,24 @@
             cloudReadFailed = true;
           }
         }
-        backupHistory = [...backups.values()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+        backupHistory = [...backups.values()]
+          .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+          .slice(0, 1);
+        if (backupHistory.length) {
+          const latest = { ...backupHistory[0], id: LATEST_BACKUP_ID };
+          backupHistory = [latest];
+          if (!localReadFailed) {
+            try {
+              await storeAutomaticBackup(latest);
+            } catch (error) {
+              console.error('Could not remove older local automatic backups:', error);
+              localReadFailed = true;
+            }
+          }
+          if (state.settings.firebase.enabled && state.settings.firebase.dbUrl && !cloudReadFailed) {
+            uploadAutomaticBackup(latest).catch(error => reportCloudBackupFailure(error, !localReadFailed));
+          }
+        }
         select.innerHTML = backupHistory.length
           ? backupHistory.map((record, index) => {
             const date = new Date(record.createdAt);
@@ -2653,7 +2679,7 @@
             return `<option value="${index}">${escapeHtml(label)} — ${escapeHtml(record.source)}</option>`;
           }).join('')
           : '<option value="">No automatic backups found</option>';
-        const messages = [`${backupHistory.length} backup${backupHistory.length === 1 ? '' : 's'} available; old backups are not automatically deleted.`];
+        const messages = [`${backupHistory.length} latest backup${backupHistory.length === 1 ? '' : 's'} available; only the newest update is kept.`];
         if (localReadFailed) messages.push('Could not read backups on this device.');
         if (cloudReadFailed) messages.push('Could not read Firebase backups.');
         if (!state.settings.firebase.enabled || !state.settings.firebase.dbUrl) messages.push('Firebase is not configured; pending backups will upload after it is enabled.');
