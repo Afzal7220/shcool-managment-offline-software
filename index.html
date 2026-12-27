@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#065f46" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -15,6 +15,7 @@
   <title>School Management System (Offline + Cloud Sync)</title>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f1f5f4;
       --surface: #ffffff;
       --surface-2: #f8faf9;
@@ -40,6 +41,7 @@
     }
 
     [data-theme="dark"] {
+      color-scheme: dark;
       --bg: #0b1117;
       --surface: #131c26;
       --surface-2: #1a2430;
@@ -91,8 +93,10 @@
       cursor: pointer;
       transition: 0.15s ease;
       white-space: nowrap;
+      text-decoration: none;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 7px; }
     .btn-outline {
       background: var(--surface);
@@ -500,16 +504,16 @@
 </head>
 <body>
   <div id="root"></div>
-  <div id="modalOverlay" class="modal-overlay">
+  <div id="modalOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div id="modalBox" class="modal-box">
       <div class="modal-head">
         <h3 id="modalTitle">Modal</h3>
-        <button class="btn-icon" onclick="window.smsApp.closeModal()">×</button>
+        <button class="btn-icon" onclick="window.smsApp.closeModal()" aria-label="Close modal">×</button>
       </div>
       <div id="modalBody"></div>
     </div>
   </div>
-  <div id="toastBox" class="toast-box"></div>
+  <div id="toastBox" class="toast-box" aria-live="polite"></div>
 
   <script>
     (function () {
@@ -581,8 +585,32 @@
       const fmtINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
       const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
+      function normalizeState(raw) {
+        const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const merged = Object.assign({}, base, raw && typeof raw === 'object' ? raw : {});
+        merged.settings = Object.assign({}, base.settings, (raw && raw.settings) || {});
+        merged.settings.firebase = Object.assign({}, base.settings.firebase, (raw && raw.settings && raw.settings.firebase) || {});
+        if (!Array.isArray(merged.settings.classes) || !merged.settings.classes.length) {
+          merged.settings.classes = JSON.parse(JSON.stringify(DEFAULT_STATE.settings.classes));
+        }
+        if (!Array.isArray(merged.settings.subjects) || !merged.settings.subjects.length) {
+          merged.settings.subjects = [...DEFAULT_SUBJECTS];
+        }
+        if (!Array.isArray(merged.users) || !merged.users.length) {
+          merged.users = JSON.parse(JSON.stringify(DEFAULT_STATE.users));
+        }
+        ['students', 'fees', 'notices', 'waQueue', 'ledger', 'staff'].forEach(k => {
+          if (!Array.isArray(merged[k])) merged[k] = [];
+        });
+        ['attendance', 'marks'].forEach(k => {
+          if (!merged[k] || typeof merged[k] !== 'object' || Array.isArray(merged[k])) merged[k] = {};
+        });
+        return merged;
+      }
+
       function showToast(msg, type = 'success') {
         const box = document.getElementById('toastBox');
+        if (!box) return;
         const el = document.createElement('div');
         el.className = `toast ${type}`;
         el.textContent = msg;
@@ -610,6 +638,16 @@
         document.getElementById('confirmOkBtn').onclick = () => { closeModal(); onConfirm(); };
       }
 
+      // Close modal on backdrop click or Escape key
+      document.getElementById('modalOverlay').addEventListener('click', e => {
+        if (e.target.id === 'modalOverlay') closeModal();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('modalOverlay').classList.contains('show')) {
+          closeModal();
+        }
+      });
+
       function applyTheme() {
         document.documentElement.setAttribute('data-theme', state.settings.theme === 'dark' ? 'dark' : 'light');
       }
@@ -630,22 +668,231 @@
         setTimeout(() => win.print(), 300);
       }
 
-      // Simple offline SVG QR-like badge
-      function generateOfflineQRSvg(text, size = 64) {
-        let hash = 0;
-        for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
-        const cells = 7;
-        const step = size / cells;
-        let rects = '';
-        for (let r = 0; r < cells; r++) {
-          for (let c = 0; c < cells; c++) {
-            const on = (r === 0 || c === 0 || r === cells - 1 || c === cells - 1)
-              ? ((r + c) % 2 === 0)
-              : (((hash >> ((r * cells + c) % 24)) & 1) === 1);
-            if (on) rects += `<rect x="${(c*step).toFixed(1)}" y="${(r*step).toFixed(1)}" width="${step.toFixed(1)}" height="${step.toFixed(1)}" fill="#000"/>`;
+      // Real ISO/IEC 18004 Scannable QR Code SVG Generator (100% Offline, Byte Mode, EC Level M, Versions 1-6)
+      function generateOfflineQRSvg(text, size = 84) {
+        const str = String(text ?? '');
+        const utf8 = (typeof TextEncoder !== 'undefined')
+          ? Array.from(new TextEncoder().encode(str))
+          : Array.from(unescape(encodeURIComponent(str))).map(ch => ch.charCodeAt(0));
+
+        // Version 1-6 specs for Error Correction Level M: [totalDataCodewords, ecCodewordsPerBlock, numBlocks]
+        const EC_M = {
+          1: [16, 10, 1],
+          2: [28, 16, 1],
+          3: [44, 26, 1],
+          4: [64, 18, 2],
+          5: [86, 24, 2],
+          6: [108, 16, 4]
+        };
+        const ALIGN_POS = {
+          1: [],
+          2: [6, 18],
+          3: [6, 22],
+          4: [6, 26],
+          5: [6, 30],
+          6: [6, 34]
+        };
+
+        // Pick smallest version that fits Byte mode header (4 bits mode + 8 bits len) + payload
+        let version = 1;
+        while (version <= 6 && utf8.length > EC_M[version][0] - 2) version++;
+        if (version > 6) version = 6;
+        const [totalData, ecPerBlock, numBlocks] = EC_M[version];
+        const dataBytes = utf8.slice(0, totalData - 2);
+
+        // GF(256) exp & log tables (primitive poly 0x11D)
+        const EXP = new Array(512);
+        const LOG = new Array(256).fill(0);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+        function polyMul(p, q) {
+          const res = new Array(p.length + q.length - 1).fill(0);
+          for (let i = 0; i < p.length; i++) {
+            for (let j = 0; j < q.length; j++) res[i + j] ^= gfMul(p[i], q[j]);
+          }
+          return res;
+        }
+        function rsGenerator(deg) {
+          let g = [1];
+          for (let i = 0; i < deg; i++) g = polyMul(g, [1, EXP[i]]);
+          return g;
+        }
+        function rsRemainder(data, ecLen) {
+          const gen = rsGenerator(ecLen);
+          const msg = data.concat(new Array(ecLen).fill(0));
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        // Encode bit stream: Mode 0100 (Byte), 8-bit length, payload, terminator, byte pad, EC pad bytes
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(dataBytes.length, 8);
+        dataBytes.forEach(b => pushBits(b, 8));
+        const maxBits = totalData * 8;
+        pushBits(0, Math.min(4, maxBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataCW.push(b);
+        }
+        let padToggle = true;
+        while (dataCW.length < totalData) {
+          dataCW.push(padToggle ? 0xec : 0x11);
+          padToggle = !padToggle;
+        }
+
+        // Split into RS blocks & interleave
+        const blockSize = Math.floor(totalData / numBlocks);
+        const dataBlocks = [];
+        const ecBlocks = [];
+        for (let i = 0; i < numBlocks; i++) {
+          const blk = dataCW.slice(i * blockSize, (i + 1) * blockSize);
+          dataBlocks.push(blk);
+          ecBlocks.push(rsRemainder(blk, ecPerBlock));
+        }
+        const finalCW = [];
+        for (let i = 0; i < blockSize; i++) {
+          for (let b = 0; b < numBlocks; b++) finalCW.push(dataBlocks[b][i]);
+        }
+        for (let i = 0; i < ecPerBlock; i++) {
+          for (let b = 0; b < numBlocks; b++) finalCW.push(ecBlocks[b][i]);
+        }
+        const finalBits = [];
+        finalCW.forEach(cw => {
+          for (let i = 7; i >= 0; i--) finalBits.push((cw >> i) & 1);
+        });
+
+        // Build QR module matrix
+        const dim = version * 4 + 17;
+        const grid = Array.from({ length: dim }, () => new Array(dim).fill(null));
+        const isFunc = Array.from({ length: dim }, () => new Array(dim).fill(false));
+        const setMod = (r, c, val, fn = true) => {
+          if (r >= 0 && r < dim && c >= 0 && c < dim) {
+            grid[r][c] = val ? 1 : 0;
+            if (fn) isFunc[r][c] = true;
+          }
+        };
+
+        // Finder patterns + separators
+        function drawFinder(tr, tc) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = tr + dr, c = tc + dc;
+              if (r < 0 || r >= dim || c < 0 || c >= dim) continue;
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const dark = inOuter && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setMod(r, c, dark, true);
+            }
           }
         }
-        return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="border:1px solid #000;background:#fff;flex-shrink:0;">${rects}</svg>`;
+        drawFinder(0, 0);
+        drawFinder(0, dim - 7);
+        drawFinder(dim - 7, 0);
+
+        // Alignment patterns
+        const ap = ALIGN_POS[version];
+        for (const ar of ap) {
+          for (const ac of ap) {
+            if ((ar < 9 && ac < 9) || (ar < 9 && ac > dim - 10) || (ar > dim - 10 && ac < 9)) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setMod(ar + dr, ac + dc, dark, true);
+              }
+            }
+          }
+        }
+
+        // Timing patterns & dark module
+        for (let i = 8; i < dim - 8; i++) {
+          setMod(6, i, i % 2 === 0, true);
+          setMod(i, 6, i % 2 === 0, true);
+        }
+        setMod(4 * version + 9, 8, true, true);
+
+        // Reserve format information areas
+        for (let i = 0; i < 9; i++) {
+          if (!isFunc[8][i]) setMod(8, i, false, true);
+          if (!isFunc[i][8]) setMod(i, 8, false, true);
+        }
+        for (let i = 0; i < 8; i++) {
+          setMod(8, dim - 1 - i, false, true);
+          setMod(dim - 1 - i, 8, false, true);
+        }
+
+        // Place data bits in zig-zag columns (right to left)
+        let bitIdx = 0;
+        let up = true;
+        for (let col = dim - 1; col >= 1; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < dim; i++) {
+            const row = up ? dim - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!isFunc[row][c]) {
+                grid[row][c] = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        // Apply Mask Pattern 0: (row + col) % 2 === 0
+        for (let r = 0; r < dim; r++) {
+          for (let c = 0; c < dim; c++) {
+            if (!isFunc[r][c] && ((r + c) % 2 === 0)) {
+              grid[r][c] ^= 1;
+            }
+          }
+        }
+
+        // Compute & place BCH Format Info for EC Level M (00) + Mask 0 (000) -> 0x5412
+        const fmt = 0x5412;
+        const fBit = i => (fmt >> i) & 1;
+        // Around top-left finder
+        const tlC = [0, 1, 2, 3, 4, 5, 7, 8];
+        for (let i = 0; i < 8; i++) grid[8][tlC[i]] = fBit(14 - i);
+        const tlR = [7, 5, 4, 3, 2, 1, 0];
+        for (let i = 0; i < 7; i++) grid[tlR[i]][8] = fBit(6 - i);
+        // Bottom-left & top-right
+        for (let i = 0; i < 7; i++) grid[dim - 1 - i][8] = fBit(14 - i);
+        for (let i = 0; i < 8; i++) grid[8][dim - 8 + i] = fBit(7 - i);
+
+        // Render crisp SVG with standard 4-module quiet zone
+        const quiet = 4;
+        const viewDim = dim + quiet * 2;
+        let pathData = '';
+        for (let r = 0; r < dim; r++) {
+          for (let c = 0; c < dim; c++) {
+            if (grid[r][c] === 1) {
+              pathData += `M${c + quiet},${r + quiet}h1v1h-1z`;
+            }
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${viewDim} ${viewDim}" shape-rendering="crispEdges" role="img" aria-label="Fee Receipt QR Code" style="background:#ffffff;border:1px solid #d9e2ec;border-radius:4px;flex-shrink:0;display:block;"><rect width="${viewDim}" height="${viewDim}" fill="#ffffff"/><path d="${pathData}" fill="#000000"/></svg>`;
       }
 
       // IndexedDB + localStorage
@@ -679,18 +926,7 @@
           }
         } catch (e) {}
         if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
-          state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), loaded);
-          state.settings = Object.assign({}, DEFAULT_STATE.settings, loaded.settings || {});
-          state.settings.firebase = Object.assign({}, DEFAULT_STATE.settings.firebase, (loaded.settings && loaded.settings.firebase) || {});
-          if (!Array.isArray(state.settings.classes) || !state.settings.classes.length) {
-            state.settings.classes = JSON.parse(JSON.stringify(DEFAULT_STATE.settings.classes));
-          }
-          if (!Array.isArray(state.settings.subjects) || !state.settings.subjects.length) {
-            state.settings.subjects = [...DEFAULT_SUBJECTS];
-          }
-          if (!Array.isArray(state.users) || !state.users.length) {
-            state.users = JSON.parse(JSON.stringify(DEFAULT_STATE.users));
-          }
+          state = normalizeState(loaded);
           if (migrateLegacyFeePeriods()) await saveStateToDB(false);
         }
       }
@@ -760,7 +996,7 @@
           if (!res.ok) throw new Error('Network error');
           const remote = await res.json();
           if (remote && typeof remote === 'object' && (remote.updatedAt || 0) > (state.updatedAt || 0)) {
-            state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), remote);
+            state = normalizeState(remote);
             migrateLegacyFeePeriods();
             await saveStateToDB(false);
             if (currentUser) {
@@ -998,7 +1234,7 @@
                       <td>${escapeHtml(f.date)}</td>
                       <td>${escapeHtml(f.studentName)}</td>
                       <td>${escapeHtml(f.className)}</td>
-                      <td>${escapeHtml((f.months || []).join(', '))}</td>
+                      <td>${escapeHtml((f.months || []).length ? f.months.join(', ') : 'Extra Fee')}</td>
                       <td><b>${fmtINR(f.amount)}</b></td>
                       <td><button class="btn btn-outline btn-sm" onclick="window.smsApp.printFeeReceipt('${f.id}','A4')">Print</button></td>
                     </tr>
@@ -1230,6 +1466,7 @@
             </div>
           </div>
           <div class="row-actions">
+            <button class="btn btn-outline btn-sm" onclick="window.smsApp.printSingleIDCard('${s.id}')">🪪 Print ID Card</button>
             <button class="btn btn-outline btn-sm" onclick="window.smsApp.printCertificate('${s.id}','TC')">Print TC</button>
             <button class="btn btn-outline btn-sm" onclick="window.smsApp.printCertificate('${s.id}','Bonafide')">Print Bonafide</button>
           </div>
@@ -1270,10 +1507,12 @@
         const header = ['name','className','rollNo','fatherName','phone','familyId','admNo','status'];
         const rows = state.students.map(s => header.map(k => `"${String(s[k] || '').replace(/"/g, '""')}"`).join(','));
         const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = `Students_${todayISO()}.csv`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
       function openImportStudentsCSV() {
@@ -1304,9 +1543,20 @@
           return result;
         };
         const nextUniqueAdmNo = (used) => {
-          let num = state.students.length + 1001;
-          while (used.has('ADM-' + num)) num++;
-          const code = 'ADM-' + num;
+          const yr = getSessionYearPrefix();
+          let maxSeq = 0;
+          used.forEach(code => {
+            const m = String(code).match(/(\d+)$/);
+            if (m) {
+              const n = parseInt(m[1], 10);
+              if (n > maxSeq) maxSeq = n;
+            }
+          });
+          let code = `ADM-${yr}-${String(maxSeq + 1).padStart(4, '0')}`;
+          while (used.has(code)) {
+            maxSeq++;
+            code = `ADM-${yr}-${String(maxSeq + 1).padStart(4, '0')}`;
+          }
           used.add(code);
           return code;
         };
@@ -1619,7 +1869,7 @@
         confirmDialog('Void this receipt and remove its entry from Petty Cash?', async () => {
           const rec = state.fees.find(f => f.id === id);
           state.fees = state.fees.filter(f => f.id !== id);
-          state.ledger = state.ledger.filter(l => l.refFeeId !== id && (!rec || !String(l.note || '').startsWith(rec.receiptNo)));
+          state.ledger = state.ledger.filter(l => l.refFeeId !== id && (!rec || !String(l.note || '').startsWith(rec.receiptNo + ' - ')));
           await saveStateToDB();
           showToast('Receipt voided & Petty Cash synced.');
           render();
@@ -1739,13 +1989,17 @@
             if (sel.value === 'A') {
               const stu = state.students.find(x => x.id === sid);
               if (stu && stu.phone) {
-                state.waQueue.push({
-                  id: uid('wa'),
-                  name: stu.name,
-                  phone: stu.phone,
-                  message: `Dear Parent, ${stu.name} (${attClass}) is marked ABSENT today (${attDate}). - ${state.settings.schoolName}`
-                });
-                absentQueued++;
+                const msg = `Dear Parent, ${stu.name} (${attClass}) is marked ABSENT today (${attDate}). - ${state.settings.schoolName}`;
+                const alreadyQueued = state.waQueue.some(w => w.phone === stu.phone && w.message === msg);
+                if (!alreadyQueued) {
+                  state.waQueue.push({
+                    id: uid('wa'),
+                    name: stu.name,
+                    phone: stu.phone,
+                    message: msg
+                  });
+                  absentQueued++;
+                }
               }
             }
           });
@@ -1845,6 +2099,7 @@
         const s = state.students.find(x => x.id === sid);
         if (!s) return;
         const subs = getSubjects();
+        if (!subs.length) return showToast('Add subjects in Settings first.', 'warning');
         const m = state.marks[sid] || {};
         let total = 0, max = subs.length * 100;
         const rows = subs.map(sb => {
@@ -1852,7 +2107,7 @@
           total += val;
           return `<tr><td style="border:1px solid #000;padding:8px;">${escapeHtml(sb)}</td><td style="border:1px solid #000;padding:8px;text-align:center;">100</td><td style="border:1px solid #000;padding:8px;text-align:center;"><b>${m[sb] ?? '-'}</b></td></tr>`;
         }).join('');
-        const pct = ((total / max) * 100).toFixed(1);
+        const pct = max > 0 ? ((total / max) * 100).toFixed(1) : '0.0';
         const pctNum = Number(pct);
         const grade = pctNum >= 90 ? 'A+' : pctNum >= 75 ? 'A' : pctNum >= 60 ? 'B' : pctNum >= 45 ? 'C' : pctNum >= 33 ? 'D' : 'E';
         const resultStatus = pctNum >= 33 ? 'PASS' : 'FAIL';
@@ -1949,7 +2204,7 @@
                       <td style="font-size:12px;">${escapeHtml(w.message)}</td>
                       <td>
                         <div class="row-actions">
-                          <a class="btn btn-sm" target="_blank" href="https://wa.me/91${String(w.phone).replace(/\D/g,'').slice(-10)}?text=${encodeURIComponent(w.message)}">Send</a>
+                          <a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/91${String(w.phone).replace(/\D/g,'').slice(-10)}?text=${encodeURIComponent(w.message)}">Send</a>
                           <button class="btn btn-danger btn-sm" onclick="window.smsApp.removeWA('${w.id}')">×</button>
                         </div>
                       </td>
@@ -1992,10 +2247,13 @@
           </div>
         `, `Notice - ${n.title}`);
       }
-      async function deleteNotice(id) {
-        state.notices = state.notices.filter(n => n.id !== id);
-        await saveStateToDB();
-        render();
+      function deleteNotice(id) {
+        confirmDialog('Delete this notice?', async () => {
+          state.notices = state.notices.filter(n => n.id !== id);
+          await saveStateToDB();
+          showToast('Notice deleted.');
+          render();
+        });
       }
       async function removeWA(id) {
         state.waQueue = state.waQueue.filter(w => w.id !== id);
@@ -2011,11 +2269,14 @@
             <div class="card-head"><h3 class="card-title">Add Petty Cash Entry</h3></div>
             <form id="ledgerForm">
               <div class="grid-3">
+                <div><label>Date</label><input type="date" id="ldDate" value="${todayISO()}" required /></div>
                 <div><label>Type</label><select id="ldType"><option value="expense">Expense</option><option value="income">Income</option></select></div>
                 <div><label>Category</label><input id="ldCat" placeholder="Stationery, Electricity..." required /></div>
-                <div><label>Amount (₹)</label><input type="number" id="ldAmt" min="1" required /></div>
               </div>
-              <div style="margin-top:10px;"><label>Note</label><input id="ldNote" placeholder="Details..." /></div>
+              <div class="grid-2" style="margin-top:10px;">
+                <div><label>Amount (₹)</label><input type="number" id="ldAmt" min="1" required /></div>
+                <div><label>Note</label><input id="ldNote" placeholder="Details..." /></div>
+              </div>
               <div style="margin-top:12px;"><button class="btn btn-sm" type="submit">Add Entry</button></div>
             </form>
           </div>
@@ -2046,16 +2307,17 @@
         if (!f) return;
         f.onsubmit = async e => {
           e.preventDefault();
+          const dateVal = document.getElementById('ldDate').value || todayISO();
           state.ledger.push({
             id: uid('l'),
-            date: todayISO(),
+            date: dateVal,
             type: document.getElementById('ldType').value,
             category: document.getElementById('ldCat').value.trim(),
             amount: Number(document.getElementById('ldAmt').value || 0),
             note: document.getElementById('ldNote').value.trim()
           });
           await saveStateToDB();
-          showToast('Ledger entry added!');
+          showToast(`Ledger entry added for ${dateVal}!`);
           render();
         };
       }
@@ -2068,34 +2330,50 @@
       }
 
       // STAFF & SALARY
+      function isSalaryPaidForMonth(staff, ym = todayISO().slice(0, 7)) {
+        const monthLabel = curMonthName();
+        return state.ledger.some(l =>
+          l.type === 'expense' &&
+          l.category === 'Staff Salary' &&
+          (
+            (l.refStaffId === staff.id && l.salaryPeriod === ym) ||
+            (String(l.date || '').startsWith(ym) && String(l.note || '').includes(`Salary paid to ${staff.name} `) && String(l.note || '').includes(monthLabel))
+          )
+        );
+      }
+
       function renderStaff() {
+        const curYM = todayISO().slice(0, 7);
+        const curM = curMonthName();
         return `
           <div class="card">
             <div class="card-head">
-              <h3 class="card-title">Staff & Salary</h3>
+              <h3 class="card-title">Staff & Salary (${curM})</h3>
               <button class="btn btn-sm" onclick="window.smsApp.openStaffModal()">+ Add Staff</button>
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Name</th><th>Role</th><th>Monthly Salary</th><th>Unpaid Leaves</th><th>Net Payable</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Name</th><th>Role</th><th>Monthly Salary</th><th>Unpaid Leaves</th><th>Net Payable</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   ${state.staff.length ? state.staff.map(st => {
                     const net = Math.max(0, Math.round(Number(st.salary || 0) - (Number(st.salary || 0) / 30) * Number(st.unpaidLeaves || 0)));
+                    const paid = isSalaryPaidForMonth(st, curYM);
                     return `<tr>
                       <td><b>${escapeHtml(st.name)}</b></td>
                       <td>${escapeHtml(st.role)}</td>
                       <td>${fmtINR(st.salary)}</td>
                       <td>${escapeHtml(st.unpaidLeaves || 0)}</td>
                       <td><b>${fmtINR(net)}</b></td>
+                      <td><span class="badge ${paid ? '' : 'badge-warn'}">${paid ? `Paid (${curM})` : 'Pending'}</span></td>
                       <td>
                         <div class="row-actions">
-                          <button class="btn btn-sm" onclick="window.smsApp.payStaffSalary('${st.id}')">💸 Pay Salary</button>
+                          <button class="btn btn-sm" ${paid ? 'disabled' : ''} onclick="window.smsApp.payStaffSalary('${st.id}')">${paid ? '✓ Paid' : '💸 Pay Salary'}</button>
                           <button class="btn btn-outline btn-sm" onclick="window.smsApp.openStaffModal('${st.id}')">Edit</button>
                           <button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteStaff('${st.id}')">Delete</button>
                         </div>
                       </td>
                     </tr>`;
-                  }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No staff members added yet.</td></tr>`}
+                  }).join('') : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No staff members added yet.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -2105,16 +2383,23 @@
       function payStaffSalary(id) {
         const st = state.staff.find(x => x.id === id);
         if (!st) return;
+        const curYM = todayISO().slice(0, 7);
+        const curM = curMonthName();
+        if (isSalaryPaidForMonth(st, curYM)) {
+          return showToast(`Salary for ${st.name} (${curM}) is already paid!`, 'warning');
+        }
         const net = Math.max(0, Math.round(Number(st.salary || 0) - (Number(st.salary || 0) / 30) * Number(st.unpaidLeaves || 0)));
         if (net <= 0) return showToast('Net payable salary is ₹0.', 'warning');
-        confirmDialog(`Post ${fmtINR(net)} salary for ${st.name} to Petty Cash as Expense?`, async () => {
+        confirmDialog(`Post ${fmtINR(net)} salary for ${st.name} (${curM}) to Petty Cash as Expense?`, async () => {
           state.ledger.push({
             id: uid('l'),
             date: todayISO(),
             type: 'expense',
             category: 'Staff Salary',
-            note: `Salary paid to ${st.name} (${st.role}) - ${curMonthName()}`,
-            amount: net
+            note: `Salary paid to ${st.name} (${st.role}) - ${curM}`,
+            amount: net,
+            refStaffId: st.id,
+            salaryPeriod: curYM
           });
           await saveStateToDB();
           showToast(`Salary of ${fmtINR(net)} posted to Petty Cash!`);
@@ -2181,10 +2466,12 @@
       }
       function exportBackup() {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
+        a.href = url;
         a.download = `School_Backup_${todayISO()}.json`;
         a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast('Backup exported!');
       }
       function restoreBackup() {
@@ -2196,7 +2483,7 @@
             try {
               const parsed = JSON.parse(reader.result);
               if (!parsed || !parsed.settings || !Array.isArray(parsed.students)) throw new Error('Invalid format');
-              state = parsed;
+              state = normalizeState(parsed);
               migrateLegacyFeePeriods();
               await saveStateToDB();
               applyTheme();
@@ -2247,7 +2534,7 @@
                   ${state.settings.classes.map((c, i) => `
                     <tr>
                       <td><input value="${escapeHtml(c.name)}" onchange="window.smsApp.updateClassRow(${i},'name',this.value)" /></td>
-                      <td><input type="number" value="${escapeHtml(c.fee)}" onchange="window.smsApp.updateClassRow(${i},'fee',this.value)" style="max-width:120px;" /></td>
+                      <td><input type="number" min="0" value="${escapeHtml(c.fee)}" onchange="window.smsApp.updateClassRow(${i},'fee',this.value)" style="max-width:120px;" /></td>
                       <td><button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteClassRow(${i})">Delete</button></td>
                     </tr>
                   `).join('')}
@@ -2275,7 +2562,7 @@
                       <td>
                         <div class="row-actions">
                           <button class="btn btn-outline btn-sm" onclick="window.smsApp.editUserPinModal('${u.id}')">Change PIN</button>
-                          ${u.username !== 'admin' ? `<button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteUser('${u.id}')">Remove</button>` : '<span class="badge">Primary</span>'}
+                          ${u.username !== 'admin' && u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="window.smsApp.deleteUser('${u.id}')">Remove</button>` : '<span class="badge">Active</span>'}
                         </div>
                       </td>
                     </tr>
@@ -2348,20 +2635,30 @@
           const img = new Image();
           const url = URL.createObjectURL(file);
           img.onload = async () => {
-            const maxDim = 240;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            try {
+              const maxDim = 240;
+              let w = img.width, h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                else { w = Math.round((w * maxDim) / h); h = maxDim; }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              state.settings.logoData = canvas.toDataURL('image/png', 0.85);
+              await saveStateToDB();
+              showToast('School logo compressed & saved!');
+              render();
+            } catch (err) {
+              console.error('Logo process error:', err);
+              showToast('Could not process logo image.', 'danger');
+            } finally {
+              URL.revokeObjectURL(url);
             }
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          };
+          img.onerror = () => {
             URL.revokeObjectURL(url);
-            state.settings.logoData = canvas.toDataURL('image/png', 0.85);
-            await saveStateToDB();
-            showToast('School logo compressed & saved!');
-            render();
+            showToast('Invalid image file selected.', 'warning');
           };
           img.src = url;
         };
@@ -2402,7 +2699,16 @@
 
       async function updateClassRow(idx, key, val) {
         if (!state.settings.classes[idx]) return;
-        state.settings.classes[idx][key] = key === 'fee' ? Math.max(0, Number(val || 0)) : String(val || '').trim();
+        if (key === 'name') {
+          const trimmed = String(val || '').trim();
+          if (!trimmed) {
+            showToast('Class name cannot be empty.', 'warning');
+            return render();
+          }
+          state.settings.classes[idx].name = trimmed;
+        } else if (key === 'fee') {
+          state.settings.classes[idx].fee = Math.max(0, Number(val || 0));
+        }
         await saveStateToDB();
         showToast('Class updated.');
       }
@@ -2478,10 +2784,16 @@
           render();
         };
       }
-      async function deleteUser(id) {
-        state.users = state.users.filter(u => u.id !== id);
-        await saveStateToDB();
-        render();
+      function deleteUser(id) {
+        if (currentUser && currentUser.id === id) {
+          return showToast('You cannot delete the currently logged-in account.', 'warning');
+        }
+        confirmDialog('Remove this user account?', async () => {
+          state.users = state.users.filter(u => u.id !== id);
+          await saveStateToDB();
+          showToast('User removed.');
+          render();
+        });
       }
 
       // Main Render
@@ -2531,7 +2843,7 @@
             <div class="main-area">
               <header class="topbar">
                 <div class="topbar-left">
-                  <button class="btn-icon menu-toggle" onclick="window.smsApp.toggleSidebar()">☰</button>
+                  <button class="btn-icon menu-toggle" onclick="window.smsApp.toggleSidebar()" aria-label="Open menu">☰</button>
                   <div class="page-title">${currentNav.icon} ${currentNav.label}</div>
                 </div>
                 <div class="topbar-right">
