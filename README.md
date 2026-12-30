@@ -31,9 +31,9 @@ School Manager brings key day-to-day tasks into one simple web app: keep student
 
 | Module | What you can do |
 | --- | --- |
-| **Dashboard** | Get a quick view of student totals, today's fee collection, and recent activity. |
+| **Dashboard** | Get a quick view of student totals, today's fee collection, recent activity, and a session-based class-wise pending-fee chart with students who have outstanding tuition highlighted. |
 | **Students** | Keep student profiles and class details together; import or export student lists and print ID cards. |
-| **Fee collection** | Record payments, track fee periods, print receipts, and prepare WhatsApp payment reminders. |
+| **Fee collection** | Record payments, view a session-to-date balance sheet with tuition due, total receipts paid, and pending tuition per student, collect all due months at once, export/print the balance sheet, print receipts, and prepare WhatsApp payment reminders. |
 | **Attendance** | Mark daily attendance and print monthly class registers. |
 | **Marks & cards** | Record marks and prepare report cards and admit cards. |
 | **Notices** | Manage school notices and print/share-ready notice details. |

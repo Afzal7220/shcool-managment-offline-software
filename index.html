@@ -426,6 +426,10 @@
     }
     .badge-danger { background: var(--danger-soft); color: var(--danger); }
     .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .fee-pending-name { color: var(--danger); }
+    .fee-chart-row { display: grid; grid-template-columns: minmax(78px, 110px) minmax(70px, 1fr) auto; align-items: center; gap: 10px; margin: 11px 0; }
+    .fee-chart-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+    .fee-chart-fill { height: 100%; border-radius: inherit; background: var(--danger); }
 
     /* Modal */
     .modal-overlay {
@@ -1306,6 +1310,42 @@
         return Boolean(periodKey && feePeriodKeys(fee).includes(periodKey));
       }
 
+      function getFeeBalanceRows() {
+        const sessionStartYear = Number(getSessionYearPrefix());
+        const sessionStart = `${sessionStartYear}-04`;
+        const sessionEnd = `${sessionStartYear + 1}-03`;
+        const currentPeriod = todayISO().slice(0, 7);
+        const duePeriods = MONTHS.map(month => feePeriodKey(month))
+          .filter(period => period >= sessionStart && period <= sessionEnd && period <= currentPeriod);
+
+        return sortedStudents('').map(student => {
+          const admissionPeriod = String(student.admDate || '').match(/^\d{4}-\d{2}/)?.[0] || sessionStart;
+          const studentDuePeriods = duePeriods.filter(period => period >= admissionPeriod);
+          const paidPeriods = new Set(state.fees
+            .filter(fee => fee.studentId === student.id)
+            .flatMap(feePeriodKeys));
+          const paidDuePeriods = studentDuePeriods.filter(period => paidPeriods.has(period));
+          const pendingPeriods = studentDuePeriods.filter(period => !paidPeriods.has(period));
+          const monthlyFee = classFee(student.className);
+          const sessionReceipts = state.fees.filter(fee => {
+            if (fee.studentId !== student.id) return false;
+            const date = String(fee.date || '');
+            const period = date.match(/^\d{4}-\d{2}/)?.[0];
+            return Boolean(period && period >= sessionStart && period <= sessionEnd);
+          });
+          return {
+            student,
+            monthlyFee,
+            totalDue: studentDuePeriods.length * monthlyFee,
+            totalPaid: sessionReceipts.reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
+            pendingAmount: pendingPeriods.length * monthlyFee,
+            paidMonths: paidDuePeriods.length,
+            dueMonths: studentDuePeriods.length,
+            pendingPeriods
+          };
+        });
+      }
+
       function getNextAdmNo() {
         const yr = getSessionYearPrefix();
         let maxSeq = 0;
@@ -1351,13 +1391,63 @@
         const totalExp = state.ledger.filter(l => l.type === 'expense').reduce((s, l) => s + Number(l.amount || 0), 0);
         const cashInHand = totalIncome - totalExp;
         const recentFees = [...state.fees].reverse().slice(0, 6);
+        const feeBalances = getFeeBalanceRows();
+        const pendingStudents = feeBalances.filter(row => row.pendingAmount > 0);
+        const classPendingMap = new Map();
+        pendingStudents.forEach(row => {
+          const current = classPendingMap.get(row.student.className) || { amount: 0, students: 0 };
+          current.amount += row.pendingAmount;
+          current.students++;
+          classPendingMap.set(row.student.className, current);
+        });
+        const classPending = [...classPendingMap.entries()].sort((a, b) => b[1].amount - a[1].amount);
+        const maxClassPending = Math.max(1, ...classPending.map(([, value]) => value.amount));
+        const totalPending = pendingStudents.reduce((sum, row) => sum + row.pendingAmount, 0);
 
         return `
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-label">Active Students</div><div class="stat-val">${activeStu}</div></div>
             <div class="stat-card"><div class="stat-label">Today's Fee Collection</div><div class="stat-val">${fmtINR(todayFee)}</div></div>
+            <div class="stat-card"><div class="stat-label">Pending Tuition</div><div class="stat-val" style="color:var(--danger);">${fmtINR(totalPending)}</div></div>
             <div class="stat-card"><div class="stat-label">Cash in Hand (Ledger)</div><div class="stat-val">${fmtINR(cashInHand)}</div></div>
             <div class="stat-card"><div class="stat-label">Total Staff</div><div class="stat-val">${state.staff.length}</div></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Pending Fee Overview — Session ${escapeHtml(state.settings.session)}</h3>
+              <button class="btn btn-outline btn-sm" onclick="window.smsApp.setTab('fees')">View Fee Balance Sheet</button>
+            </div>
+            <div class="grid-2">
+              <div>
+                <h4 style="margin:0 0 10px;">Class-wise pending tuition</h4>
+                ${classPending.length ? classPending.map(([className, value]) => `
+                  <div class="fee-chart-row">
+                    <span>${escapeHtml(className)}</span>
+                    <div class="fee-chart-track" role="img" aria-label="${escapeHtml(className)} pending ${fmtINR(value.amount)}">
+                      <div class="fee-chart-fill" style="width:${Math.max(3, Math.round(value.amount / maxClassPending * 100))}%;"></div>
+                    </div>
+                    <b>${fmtINR(value.amount)} <span style="font-size:11px;color:var(--muted);font-weight:500;">(${value.students})</span></b>
+                  </div>
+                `).join('') : `<p style="color:var(--muted);">No pending tuition for this session.</p>`}
+              </div>
+              <div>
+                <h4 style="margin:0 0 10px;">Students with pending fee <span class="badge badge-danger">${pendingStudents.length}</span></h4>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Student</th><th>Class</th><th>Pending</th></tr></thead>
+                    <tbody>
+                      ${pendingStudents.length ? pendingStudents.map(row => `
+                        <tr>
+                          <td><b class="fee-pending-name">${escapeHtml(row.student.name)}</b></td>
+                          <td>${escapeHtml(row.student.className)}</td>
+                          <td><b class="fee-pending-name">${fmtINR(row.pendingAmount)}</b></td>
+                        </tr>
+                      `).join('') : `<tr><td colspan="3" style="text-align:center;color:var(--muted);">No students have pending tuition.</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="card">
             <div class="card-head">
@@ -1451,6 +1541,9 @@
 
       function renderStudentRows(q, cls) {
         q = String(q || '').toLowerCase().trim();
+        const pendingStudentIds = new Set(getFeeBalanceRows()
+          .filter(row => row.pendingAmount > 0)
+          .map(row => row.student.id));
         const list = state.students
           .filter(s => (!cls || s.className === cls) && (!q || `${s.name} ${s.admNo} ${s.rollNo} ${s.fatherName} ${s.phone} ${s.familyId}`.toLowerCase().includes(q)))
           .sort((a, b) => (a.className || '').localeCompare(b.className || '') || (Number(a.rollNo) || 9999) - (Number(b.rollNo) || 9999));
@@ -1459,7 +1552,7 @@
           <tr>
             <td>${escapeHtml(s.admNo)}</td>
             <td>${escapeHtml(s.rollNo || '-')}</td>
-            <td><b>${escapeHtml(s.name)}</b></td>
+            <td><b class="${pendingStudentIds.has(s.id) ? 'fee-pending-name' : ''}">${escapeHtml(s.name)}</b>${pendingStudentIds.has(s.id) ? ' <span class="badge badge-danger">Fee Pending</span>' : ''}</td>
             <td>${escapeHtml(s.className)}</td>
             <td>${escapeHtml(s.fatherName || '-')} / ${escapeHtml(s.phone || '-')}</td>
             <td><span class="badge ${s.status === 'left' ? 'badge-danger' : ''}">${s.status === 'left' ? 'Left' : 'Active'}</span></td>
@@ -1810,6 +1903,12 @@
         const active = sortedStudents('');
         const curM = curMonthName();
         const defaulters = active.filter(s => !state.fees.some(f => f.studentId === s.id && hasPaidFeeMonth(f, curM)));
+        const balanceRows = getFeeBalanceRows();
+        const balanceTotals = balanceRows.reduce((totals, row) => ({
+          due: totals.due + row.totalDue,
+          paid: totals.paid + row.totalPaid,
+          pending: totals.pending + row.pendingAmount
+        }), { due: 0, paid: 0, pending: 0 });
         const clsOpts = state.settings.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
         const stuOpts = active.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.className)} - ${fmtINR(classFee(s.className))}/mo)</option>`).join('');
 
@@ -1844,6 +1943,7 @@
               <div style="margin-top:12px;">
                 <label>Select Months</label>
                 <div id="feeMonthsWrap" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                <button class="btn btn-outline btn-sm" type="button" id="feeSelectDueMonths" style="margin-top:8px;">Select all due months</button>
               </div>
               <div id="feeLiveTotal" style="margin-top:12px;padding:10px 14px;border-radius:9px;background:var(--primary-soft);color:var(--primary);font-weight:800;font-size:15px;">
                 Total Payable: ₹0
@@ -1869,6 +1969,41 @@
                       <td><b>${fmtINR(classFee(s.className))}</b></td>
                     </tr>
                   `).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">All active students have paid for ${curM}!</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Fee Balance Sheet — Session ${escapeHtml(state.settings.session)}</h3>
+              <div class="row-actions">
+                <button class="btn btn-outline btn-sm" onclick="window.smsApp.exportFeeBalanceSheet()">Export CSV</button>
+                <button class="btn btn-outline btn-sm" onclick="window.smsApp.printFeeBalanceSheet()">Print</button>
+              </div>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-card"><div class="stat-label">Tuition Due to Date</div><div class="stat-val">${fmtINR(balanceTotals.due)}</div></div>
+              <div class="stat-card"><div class="stat-label">Total Receipts Paid</div><div class="stat-val">${fmtINR(balanceTotals.paid)}</div></div>
+              <div class="stat-card"><div class="stat-label">Pending Tuition</div><div class="stat-val">${fmtINR(balanceTotals.pending)}</div></div>
+            </div>
+            <p style="color:var(--muted);font-size:12px;margin:0 0 12px;">Monthly tuition is due from the later of the session start or admission month through the current month. Total paid includes all recorded receipts in this session; pending tuition is based on months not yet marked paid. Due amounts use each class's currently configured monthly fee.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Student / Adm No</th><th>Class</th><th>Monthly Fee</th><th>Months Paid / Due</th><th>Tuition Due</th><th>Total Paid</th><th>Pending Tuition</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${balanceRows.length ? balanceRows.map(row => `
+                    <tr>
+                      <td><b class="${row.pendingAmount > 0 ? 'fee-pending-name' : ''}">${escapeHtml(row.student.name)}</b><br><span style="color:var(--muted);font-size:12px;">${escapeHtml(row.student.admNo || '-')}</span></td>
+                      <td>${escapeHtml(row.student.className)}</td>
+                      <td>${fmtINR(row.monthlyFee)}</td>
+                      <td>${row.paidMonths} / ${row.dueMonths}</td>
+                      <td><b>${fmtINR(row.totalDue)}</b></td>
+                      <td><b>${fmtINR(row.totalPaid)}</b></td>
+                      <td><b>${fmtINR(row.pendingAmount)}</b></td>
+                      <td>${row.pendingPeriods.length ? `<button class="btn btn-outline btn-sm" onclick="window.smsApp.collectPendingFees('${row.student.id}')">Collect Due</button>` : '<span class="badge">Clear</span>'}</td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No active students.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -1936,6 +2071,87 @@
         updateFeeLiveTotal();
       }
 
+      function collectPendingFees(studentId) {
+        activeTab = 'fees';
+        render();
+        const studentSelect = document.getElementById('feeStu');
+        if (!studentSelect) return;
+        studentSelect.value = studentId;
+        refreshFeeMonths();
+        const balance = getFeeBalanceRows().find(row => row.student.id === studentId);
+        const pending = new Set(balance?.pendingPeriods || []);
+        document.querySelectorAll('input[name="feeMonth"]').forEach(input => {
+          input.checked = pending.has(feePeriodKey(input.value));
+        });
+        updateFeeLiveTotal();
+        document.getElementById('feeForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function exportFeeBalanceSheet() {
+        const rows = getFeeBalanceRows();
+        const totals = rows.reduce((result, row) => ({
+          due: result.due + row.totalDue,
+          paid: result.paid + row.totalPaid,
+          pending: result.pending + row.pendingAmount
+        }), { due: 0, paid: 0, pending: 0 });
+        const data = [
+          ['Session', 'Student', 'Admission No', 'Class', 'Monthly Fee', 'Months Paid', 'Months Due', 'Tuition Due', 'Total Paid', 'Pending Tuition'],
+          ...rows.map(row => [
+            state.settings.session, row.student.name, row.student.admNo || '', row.student.className,
+            row.monthlyFee, row.paidMonths, row.dueMonths, row.totalDue, row.totalPaid, row.pendingAmount
+          ]),
+          ['', 'TOTAL', '', '', '', '', '', totals.due, totals.paid, totals.pending]
+        ];
+        const csv = data.map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `fee-balance-${String(state.settings.session).replace(/[^a-z0-9-]/gi, '-')}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function printFeeBalanceSheet() {
+        const rows = getFeeBalanceRows();
+        const totals = rows.reduce((result, row) => ({
+          due: result.due + row.totalDue,
+          paid: result.paid + row.totalPaid,
+          pending: result.pending + row.pendingAmount
+        }), { due: 0, paid: 0, pending: 0 });
+        printHtml(`
+          <style>
+            body { font-family: system-ui, sans-serif; color: #0f172a; }
+            h1 { margin: 0 0 4px; font-size: 20px; }
+            .meta { color: #475569; margin-bottom: 16px; }
+            .summary { margin: 12px 0; font-weight: 700; }
+            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
+            th { background: #f1f5f9; }
+            @media print { @page { size: landscape; margin: 10mm; } }
+          </style>
+          <h1>${escapeHtml(state.settings.schoolName)} — Fee Balance Sheet</h1>
+          <div class="meta">Session: ${escapeHtml(state.settings.session)} | Generated: ${escapeHtml(todayISO())}</div>
+          <div class="summary">Tuition due: ${fmtINR(totals.due)} &nbsp; | &nbsp; Receipts paid: ${fmtINR(totals.paid)} &nbsp; | &nbsp; Pending tuition: ${fmtINR(totals.pending)}</div>
+          <table>
+            <thead><tr><th>Student / Adm No</th><th>Class</th><th>Monthly Fee</th><th>Months Paid / Due</th><th>Tuition Due</th><th>Total Paid</th><th>Pending Tuition</th></tr></thead>
+            <tbody>${rows.map(row => `
+              <tr>
+                <td>${escapeHtml(row.student.name)} / ${escapeHtml(row.student.admNo || '-')}</td>
+                <td>${escapeHtml(row.student.className)}</td>
+                <td>${fmtINR(row.monthlyFee)}</td>
+                <td>${row.paidMonths} / ${row.dueMonths}</td>
+                <td>${fmtINR(row.totalDue)}</td>
+                <td>${fmtINR(row.totalPaid)}</td>
+                <td>${fmtINR(row.pendingAmount)}</td>
+              </tr>
+            `).join('')}</tbody>
+          </table>
+        `, `Fee Balance Sheet ${state.settings.session}`);
+      }
+
       function bindFeeEvents() {
         const clsFilter = document.getElementById('feeClassFilter');
         const stuSearch = document.getElementById('feeStuSearch');
@@ -1962,6 +2178,15 @@
           if (el) el.oninput = updateFeeLiveTotal;
         });
         refreshFeeMonths();
+        document.getElementById('feeSelectDueMonths')?.addEventListener('click', () => {
+          const studentId = document.getElementById('feeStu')?.value;
+          const balance = getFeeBalanceRows().find(row => row.student.id === studentId);
+          const pending = new Set(balance?.pendingPeriods || []);
+          document.querySelectorAll('input[name="feeMonth"]').forEach(input => {
+            input.checked = pending.has(feePeriodKey(input.value));
+          });
+          updateFeeLiveTotal();
+        });
         const form = document.getElementById('feeForm');
         if (!form) return;
         form.onsubmit = async e => {
@@ -1976,12 +2201,25 @@
           const extraTotal = transportFee + examFee + annualFee;
           if (!months.length && extraTotal <= 0) return showToast('Select at least one month or enter an extra fee.', 'warning');
           const disc = Number(document.getElementById('feeDisc').value || 0);
-          const amount = Math.max(0, classFee(s.className) * months.length + extraTotal - disc);
+          const grossAmount = classFee(s.className) * months.length + extraTotal;
+          if (![transportFee, examFee, annualFee, disc].every(value => Number.isFinite(value) && value >= 0)) {
+            return showToast('Fee amounts and discount must be valid non-negative numbers.', 'warning');
+          }
+          if (disc > grossAmount) return showToast('Discount cannot be greater than the total fee.', 'warning');
+          const selectedPeriods = months.map(feePeriodKey);
+          const alreadyPaidPeriods = new Set(state.fees
+            .filter(fee => fee.studentId === s.id)
+            .flatMap(feePeriodKeys));
+          if (selectedPeriods.some(period => alreadyPaidPeriods.has(period))) {
+            return showToast('One or more selected months are already marked paid. Refresh and try again.', 'warning');
+          }
+          const amount = grossAmount - disc;
           const receiptNo = getNextReceiptNo();
           const feeId = uid('f');
           const rec = {
             id: feeId, receiptNo, studentId: s.id, studentName: s.name, className: s.className,
-            months, periodKeys: months.map(feePeriodKey), transportFee, examFee, annualFee, discount: disc, amount,
+            months, periodKeys: selectedPeriods, tuitionAmount: classFee(s.className) * months.length,
+            transportFee, examFee, annualFee, discount: disc, amount,
             mode: document.getElementById('feeMode').value,
             date: document.getElementById('feeDate').value || todayISO()
           };
@@ -3130,7 +3368,8 @@
         setTab, toggleSidebar, toggleTheme, logout, closeModal, pullFromFirebase,
         filterStudents, openStudentModal, viewStudent, deleteStudent, printSingleIDCard, printCertificate,
         exportStudentsCSV, openImportStudentsCSV, printBulkIDCards, openPromoteModal,
-        printFeeReceipt, voidFeeReceipt, queueDefaultersWA, printMonthlyAttendance, printReportCard, printAdmitCard,
+        printFeeReceipt, voidFeeReceipt, queueDefaultersWA, collectPendingFees, exportFeeBalanceSheet, printFeeBalanceSheet,
+        printMonthlyAttendance, printReportCard, printAdmitCard,
         printNotice, deleteNotice, removeWA,
         deleteLedger, openStaffModal, payStaffSalary, deleteStaff, exportBackup, restoreBackup,
         loadAutomaticBackups, restoreAutomaticBackup,
