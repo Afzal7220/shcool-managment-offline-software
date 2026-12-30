@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc">
+  <title id="title">School Manager dashboard preview</title>
+  <desc id="desc">An illustrative school administration dashboard with navigation, summary cards, a fee chart, and recent activity.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7f5f0"/><stop offset="1" stop-color="#eff4ff"/></linearGradient>
+    <linearGradient id="hero" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#047857"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1e293b" flood-opacity=".12"/></filter>
+  </defs>
+  <rect width="1280" height="760" rx="28" fill="url(#bg)"/>
+  <circle cx="1110" cy="105" r="100" fill="#fff" opacity=".28"/>
+  <circle cx="1200" cy="635" r="160" fill="#fff" opacity=".25"/>
+  <text x="64" y="77" fill="#065f46" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2.2">SCHOOL MANAGER  /  PRODUCT PREVIEW</text>
+  <text x="64" y="130" fill="#0f172a" font-family="Arial,sans-serif" font-size="36" font-weight="700">Your school day, in one view.</text>
+  <text x="64" y="163" fill="#475569" font-family="Arial,sans-serif" font-size="16">Students, fees and attendance — organized, even when you're offline.</text>
+  <g filter="url(#shadow)">
+    <rect x="64" y="198" width="1152" height="506" rx="20" fill="#fff"/>
+    <path d="M84 198h1112a20 20 0 0 1 20 20v38H64v-38a20 20 0 0 1 20-20" fill="#f8fafc"/>
+    <circle cx="91" cy="224" r="5" fill="#f87171"/><circle cx="110" cy="224" r="5" fill="#fbbf24"/><circle cx="129" cy="224" r="5" fill="#34d399"/>
+    <rect x="440" y="212" width="400" height="24" rx="12" fill="#eef2f7"/>
+    <text x="640" y="228" text-anchor="middle" fill="#64748b" font-family="Arial,sans-serif" font-size="11">school-manager  ·  local workspace</text>
+    <rect x="64" y="256" width="222" height="448" rx="0" fill="#f8fafc"/>
+    <rect x="84" y="278" width="35" height="35" rx="11" fill="url(#hero)"/>
+    <text x="101.5" y="302" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="18">✦</text>
+    <text x="130" y="293" fill="#0f172a" font-family="Arial,sans-serif" font-size="14" font-weight="700">School Manager</text>
+    <text x="130" y="309" fill="#94a3b8" font-family="Arial,sans-serif" font-size="10">GREENFIELD SCHOOL</text>
+    <rect x="78" y="332" width="194" height="38" rx="10" fill="#dcfce7"/>
+    <text x="95" y="356" fill="#047857" font-family="Arial,sans-serif" font-size="13">▦</text>
+    <text x="118" y="356" fill="#047857" font-family="Arial,sans-serif" font-size="12" font-weight="700">Dashboard</text>
+    <text x="95" y="401" fill="#64748b" font-family="Arial,sans-serif" font-size="13">♙</text><text x="118" y="401" fill="#475569" font-family="Arial,sans-serif" font-size="12">Students</text>
+    <text x="95" y="440" fill="#64748b" font-family="Arial,sans-serif" font-size="13">₹</text><text x="118" y="440" fill="#475569" font-family="Arial,sans-serif" font-size="12">Fee Collection</text>
+    <text x="95" y="479" fill="#64748b" font-family="Arial,sans-serif" font-size="13">✓</text><text x="118" y="479" fill="#475569" font-family="Arial,sans-serif" font-size="12">Attendance</text>
+    <text x="95" y="518" fill="#64748b" font-family="Arial,sans-serif" font-size="13">▤</text><text x="118" y="518" fill="#475569" font-family="Arial,sans-serif" font-size="12">Marks &amp; Cards</text>
+    <text x="95" y="557" fill="#64748b" font-family="Arial,sans-serif" font-size="13">◉</text><text x="118" y="557" fill="#475569" font-family="Arial,sans-serif" font-size="12">Notices &amp; WA</text>
+    <line x1="286" y1="256" x2="286" y2="704" stroke="#e2e8f0"/>
+    <text x="320" y="294" fill="#0f172a" font-family="Arial,sans-serif" font-size="22" font-weight="700">Good morning, Administrator</text>
+    <text x="320" y="316" fill="#64748b" font-family="Arial,sans-serif" font-size="12">Here’s a snapshot of your school today.</text>
+    <rect x="1051" y="275" width="132" height="34" rx="17" fill="#ecfdf5" stroke="#bbf7d0"/>
+    <circle cx="1070" cy="292" r="4" fill="#16a34a"/><text x="1082" y="296" fill="#166534" font-family="Arial,sans-serif" font-size="11" font-weight="700">LOCAL DATA</text>
+    <g>
+      <rect x="320" y="342" width="264" height="96" rx="13" fill="#fff" stroke="#e2e8f0"/><rect x="320" y="342" width="4" height="96" rx="2" fill="#10b981"/>
+      <text x="340" y="369" fill="#64748b" font-family="Arial,sans-serif" font-size="11">TOTAL STUDENTS</text><text x="340" y="408" fill="#0f172a" font-family="Arial,sans-serif" font-size="27" font-weight="700">248</text><text x="520" y="408" fill="#059669" font-family="Arial,sans-serif" font-size="11">+12 this term</text>
+      <rect x="600" y="342" width="264" height="96" rx="13" fill="#fff" stroke="#e2e8f0"/><rect x="600" y="342" width="4" height="96" rx="2" fill="#3b82f6"/>
+      <text x="620" y="369" fill="#64748b" font-family="Arial,sans-serif" font-size="11">TODAY'S FEE COLLECTION</text><text x="620" y="408" fill="#0f172a" font-family="Arial,sans-serif" font-size="27" font-weight="700">₹ 8,450</text>
+      <rect x="880" y="342" width="303" height="96" rx="13" fill="#fff" stroke="#e2e8f0"/><rect x="880" y="342" width="4" height="96" rx="2" fill="#f59e0b"/>
+      <text x="900" y="369" fill="#64748b" font-family="Arial,sans-serif" font-size="11">ATTENDANCE TODAY</text><text x="900" y="408" fill="#0f172a" font-family="Arial,sans-serif" font-size="27" font-weight="700">94%</text><text x="1090" y="408" fill="#64748b" font-family="Arial,sans-serif" font-size="11">school-wide</text>
+    </g>
+    <rect x="320" y="458" width="532" height="218" rx="13" fill="#fff" stroke="#e2e8f0"/>
+    <text x="340" y="486" fill="#0f172a" font-family="Arial,sans-serif" font-size="13" font-weight="700">Fee collection</text><text x="340" y="505" fill="#94a3b8" font-family="Arial,sans-serif" font-size="10">Illustrative weekly activity</text>
+    <line x1="350" y1="632" x2="824" y2="632" stroke="#e2e8f0"/><line x1="350" y1="584" x2="824" y2="584" stroke="#f1f5f9"/><line x1="350" y1="536" x2="824" y2="536" stroke="#f1f5f9"/>
+    <g fill="#a7f3d0"><rect x="376" y="580" width="30" height="52" rx="5"/><rect x="438" y="557" width="30" height="75" rx="5"/><rect x="500" y="569" width="30" height="63" rx="5"/><rect x="562" y="538" width="30" height="94" rx="5"/><rect x="624" y="549" width="30" height="83" rx="5"/><rect x="686" y="522" width="30" height="110" rx="5"/><rect x="748" y="540" width="30" height="92" rx="5"/></g>
+    <g fill="#64748b" font-family="Arial,sans-serif" font-size="9" text-anchor="middle"><text x="391" y="650">MON</text><text x="453" y="650">TUE</text><text x="515" y="650">WED</text><text x="577" y="650">THU</text><text x="639" y="650">FRI</text><text x="701" y="650">SAT</text><text x="763" y="650">SUN</text></g>
+    <rect x="868" y="458" width="315" height="218" rx="13" fill="#fff" stroke="#e2e8f0"/>
+    <text x="890" y="486" fill="#0f172a" font-family="Arial,sans-serif" font-size="13" font-weight="700">Recent activity</text>
+    <circle cx="898" cy="523" r="14" fill="#dcfce7"/><text x="898" y="527" text-anchor="middle" fill="#047857" font-family="Arial,sans-serif" font-size="10">₹</text><text x="923" y="521" fill="#334155" font-family="Arial,sans-serif" font-size="10" font-weight="700">Fee payment recorded</text><text x="923" y="537" fill="#94a3b8" font-family="Arial,sans-serif" font-size="9">Class 5 · Today</text>
+    <line x1="890" y1="551" x2="1160" y2="551" stroke="#f1f5f9"/>
+    <circle cx="898" cy="574" r="14" fill="#dbeafe"/><text x="898" y="578" text-anchor="middle" fill="#2563eb" font-family="Arial,sans-serif" font-size="10">+</text><text x="923" y="572" fill="#334155" font-family="Arial,sans-serif" font-size="10" font-weight="700">Student profile added</text><text x="923" y="588" fill="#94a3b8" font-family="Arial,sans-serif" font-size="9">Admissions · Today</text>
+    <line x1="890" y1="602" x2="1160" y2="602" stroke="#f1f5f9"/>
+    <circle cx="898" cy="625" r="14" fill="#fef3c7"/><text x="898" y="629" text-anchor="middle" fill="#d97706" font-family="Arial,sans-serif" font-size="10">✓</text><text x="923" y="623" fill="#334155" font-family="Arial,sans-serif" font-size="10" font-weight="700">Attendance marked</text><text x="923" y="639" fill="#94a3b8" font-family="Arial,sans-serif" font-size="9">Class 3 · Today</text>
+  </g>
+  <text x="640" y="738" text-anchor="middle" fill="#64748b" font-family="Arial,sans-serif" font-size="11">Sample names and figures are illustrative.</text>
+</svg>
