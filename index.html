@@ -507,6 +507,136 @@
     .fee-chart-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
     .fee-chart-fill { height: 100%; border-radius: inherit; background: var(--danger); }
 
+    .fee-addon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .fee-addon {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 1px 0 var(--glass-highlight);
+    }
+    .fee-addon-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 34px;
+      padding: 5px 10px 5px 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 280ms cubic-bezier(0.2, 1.4, 0.4, 1), border-color 180ms ease, background 180ms ease, color 180ms ease;
+    }
+    .fee-addon-toggle:active { transform: scale(0.97); }
+    .fee-addon-toggle[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .fee-addon-indicator {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 22px;
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--primary);
+      transition: transform 280ms cubic-bezier(0.2, 1.4, 0.4, 1), background 180ms ease, color 180ms ease;
+    }
+    .fee-addon-toggle[aria-pressed="true"] .fee-addon-indicator {
+      transform: scale(1.08);
+      background: var(--primary);
+      color: #fff;
+    }
+    .fee-addon-amount { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .fee-addon-amount input { margin-top: 4px; }
+    .fee-summary-card {
+      --sheen-x: 50%;
+      --sheen-y: 0%;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      margin-top: 14px;
+      padding: 17px;
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 16px;
+      background:
+        radial-gradient(ellipse at var(--sheen-x) var(--sheen-y), rgba(255, 255, 255, 0.48), transparent 44%),
+        var(--surface);
+      color: var(--text);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 12px 30px rgba(15, 23, 42, 0.1);
+      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      transition: transform 180ms ease, box-shadow 180ms ease, background-position 180ms ease;
+    }
+    .fee-summary-card::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 48%, rgba(255, 255, 255, 0.06));
+      content: "";
+      pointer-events: none;
+    }
+    .fee-summary-top, .fee-summary-total, .fee-summary-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .fee-summary-title { display: block; font-size: 14px; font-weight: 750; }
+    .fee-summary-subtitle { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .fee-summary-unit { flex: 0 0 auto; text-align: right; }
+    .fee-summary-unit span, .fee-summary-line span { color: var(--muted); font-size: 12px; }
+    .fee-summary-unit strong { display: block; margin-top: 3px; font-size: 14px; }
+    .fee-summary-breakdown { display: grid; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .fee-summary-line strong { font-size: 12px; }
+    .fee-summary-total { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border); }
+    .fee-summary-total span { font-size: 13px; font-weight: 700; }
+    .fee-summary-total strong { color: var(--primary); font-size: 21px; letter-spacing: -0.03em; }
+    .fee-summary-actions { display: flex; align-items: center; gap: 9px; margin-top: 13px; }
+    .fee-tilt-button { flex: 0 0 auto; }
+    .fee-hold-button {
+      --hold-progress: 0%;
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 48px;
+      overflow: hidden;
+      border: 1px solid var(--primary);
+      border-radius: 11px;
+      background: linear-gradient(90deg, var(--primary-hover) 0%, var(--primary-hover) var(--hold-progress), var(--primary) var(--hold-progress), var(--primary) 100%);
+      color: #fff;
+      font-weight: 750;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 220ms cubic-bezier(0.2, 1.25, 0.35, 1), filter 180ms ease, background 60ms linear;
+    }
+    .fee-hold-button:hover { filter: brightness(1.08); }
+    .fee-hold-button:active, .fee-hold-button.is-holding { transform: scale(0.985); }
+    .fee-hold-button:focus-visible, .fee-addon-toggle:focus-visible, .fee-tilt-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .fee-hold-button:disabled { cursor: wait; opacity: 0.76; }
+    .fee-hold-content { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 13px; }
+    .fee-hold-ring { width: 22px; height: 22px; flex: 0 0 22px; transform: rotate(-90deg); }
+    .fee-hold-ring circle { fill: none; stroke: rgba(255, 255, 255, 0.38); stroke-width: 3; }
+    .fee-hold-ring .fee-hold-progress { stroke: #fff; stroke-dasharray: 56.55; stroke-dashoffset: 56.55; stroke-linecap: round; }
+    .fee-hold-status { min-height: 18px; margin: 7px 2px 0; color: var(--muted); font-size: 11px; }
+    [data-theme="dark"] .fee-summary-card { border-color: rgba(255, 255, 255, 0.18); }
+    @media (max-width: 640px) {
+      .fee-addon-grid { grid-template-columns: 1fr; }
+      .fee-addon { display: grid; grid-template-columns: minmax(0, 1fr) minmax(105px, 0.8fr); align-items: center; gap: 10px; }
+      .fee-addon-amount { margin-top: 0; }
+      .fee-summary-card { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fee-summary-card, .fee-addon-indicator, .fee-hold-button { transition: none; }
+      .fee-summary-card { transform: none !important; }
+    }
+
     /* Modal */
     .modal-overlay {
       display: none;
@@ -686,6 +816,7 @@
       let backupHistory = [];
       let lastCloudBackupWarningAt = 0;
       let backupSyncInProgress = false;
+      let feeOrientationHandler = null;
 
       // Helpers
       const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -2040,20 +2171,56 @@
                 <div><label>Discount (₹)</label><input type="number" id="feeDisc" min="0" value="0" /></div>
                 <div><label>Date</label><input type="date" id="feeDate" value="${todayISO()}" /></div>
               </div>
-              <div class="grid-3" style="margin-top:10px;">
-                <div><label>Transport / Bus Fee (₹)</label><input type="number" id="feeTransport" min="0" value="0" /></div>
-                <div><label>Exam Fee (₹)</label><input type="number" id="feeExam" min="0" value="0" /></div>
-                <div><label>Annual / Other Fee (₹)</label><input type="number" id="feeAnnual" min="0" value="0" /></div>
+              <div class="fee-addon-grid" role="group" aria-label="Optional fees">
+                <div class="fee-addon">
+                  <button class="fee-addon-toggle" type="button" data-fee-addon="feeTransport" aria-pressed="false" aria-label="Include bus transport fee">
+                    <span class="fee-addon-indicator" aria-hidden="true">+</span><span>Bus transport</span>
+                  </button>
+                  <label class="fee-addon-amount">Amount (₹)<input type="number" id="feeTransport" min="0" value="0" aria-label="Bus transport fee amount" /></label>
+                </div>
+                <div class="fee-addon">
+                  <button class="fee-addon-toggle" type="button" data-fee-addon="feeExam" aria-pressed="false" aria-label="Include lab or exam fee">
+                    <span class="fee-addon-indicator" aria-hidden="true">+</span><span>Lab / exam fee</span>
+                  </button>
+                  <label class="fee-addon-amount">Amount (₹)<input type="number" id="feeExam" min="0" value="0" aria-label="Lab or exam fee amount" /></label>
+                </div>
+                <div class="fee-addon">
+                  <button class="fee-addon-toggle" type="button" data-fee-addon="feeAnnual" aria-pressed="false" aria-label="Include annual or other fee">
+                    <span class="fee-addon-indicator" aria-hidden="true">+</span><span>Annual / other</span>
+                  </button>
+                  <label class="fee-addon-amount">Amount (₹)<input type="number" id="feeAnnual" min="0" value="0" aria-label="Annual or other fee amount" /></label>
+                </div>
               </div>
               <div style="margin-top:12px;">
                 <label>Select Months</label>
                 <div id="feeMonthsWrap" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
                 <button class="btn btn-outline btn-sm" type="button" id="feeSelectDueMonths" style="margin-top:8px;">Select all due months</button>
               </div>
-              <div id="feeLiveTotal" style="margin-top:12px;padding:10px 14px;border-radius:9px;background:var(--primary-soft);color:var(--primary);font-weight:800;font-size:15px;">
-                Total Payable: ₹0
+              <div id="feeLiveTotal" class="fee-summary-card">
+                <div class="fee-summary-top">
+                  <div>
+                    <strong id="feeSummaryTitle" class="fee-summary-title">Payment summary</strong>
+                    <span id="feeSummarySubtitle" class="fee-summary-subtitle">Select a student to see tuition</span>
+                  </div>
+                  <div class="fee-summary-unit"><span>Tuition / month</span><strong id="feeUnitAmount">₹0</strong></div>
+                </div>
+                <div class="fee-summary-breakdown">
+                  <div class="fee-summary-line"><span>Tuition (<span id="feeMonthCount">0</span> months)</span><strong id="feeTuitionAmount">₹0</strong></div>
+                  <div class="fee-summary-line"><span>Selected add-ons</span><strong id="feeAddonTotal">₹0</strong></div>
+                  <div class="fee-summary-line"><span>Discount</span><strong id="feeDiscountAmount">−₹0</strong></div>
+                </div>
+                <div class="fee-summary-total"><span>Total payable</span><strong id="feeTotalAmount" aria-live="polite" aria-atomic="true">₹0</strong></div>
               </div>
-              <div style="margin-top:14px;"><button class="btn btn-sm" type="submit">Record Payment & Print Receipt</button></div>
+              <div class="fee-summary-actions">
+                <button class="btn btn-outline btn-sm fee-tilt-button" id="feeTiltButton" type="button" hidden>Enable tilt</button>
+                <button class="fee-hold-button" id="feeHoldConfirm" type="button" aria-describedby="feeHoldStatus" aria-label="Press and hold for 1.2 seconds to record payment">
+                  <span class="fee-hold-content">
+                    <span>Press and hold to record payment</span>
+                    <svg class="fee-hold-ring" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"></circle><circle class="fee-hold-progress" cx="11" cy="11" r="9"></circle></svg>
+                  </span>
+                </button>
+              </div>
+              <div id="feeHoldStatus" class="fee-hold-status" role="status">Hold for 1.2 seconds to confirm. Release early to cancel.</div>
             </form>
           </div>
 
@@ -2144,18 +2311,168 @@
       }
 
       function updateFeeLiveTotal() {
-        const box = document.getElementById('feeLiveTotal');
-        if (!box) return;
+        if (!document.getElementById('feeLiveTotal')) return;
         const stuId = document.getElementById('feeStu')?.value;
         const s = state.students.find(x => x.id === stuId);
         const months = [...document.querySelectorAll('input[name="feeMonth"]:checked')].length;
         const tuition = s ? classFee(s.className) * months : 0;
-        const transport = Number(document.getElementById('feeTransport')?.value || 0);
-        const exam = Number(document.getElementById('feeExam')?.value || 0);
-        const annual = Number(document.getElementById('feeAnnual')?.value || 0);
+        const selectedAddonAmount = id => {
+          const toggle = document.querySelector(`[data-fee-addon="${id}"]`);
+          return toggle?.getAttribute('aria-pressed') === 'true'
+            ? Number(document.getElementById(id)?.value || 0)
+            : 0;
+        };
+        const transport = selectedAddonAmount('feeTransport');
+        const exam = selectedAddonAmount('feeExam');
+        const annual = selectedAddonAmount('feeAnnual');
         const disc = Number(document.getElementById('feeDisc')?.value || 0);
         const total = Math.max(0, tuition + transport + exam + annual - disc);
-        box.innerHTML = `Total Payable: ${fmtINR(total)} <span style="font-size:12px;font-weight:600;opacity:0.85;">(${months} mo: ${fmtINR(tuition)} + Extra: ${fmtINR(transport + exam + annual)} − Disc: ${fmtINR(disc)})</span>`;
+        document.getElementById('feeSummarySubtitle').textContent = s
+          ? `${s.name} · ${s.className}`
+          : 'Select a student to see tuition';
+        document.getElementById('feeUnitAmount').textContent = fmtINR(s ? classFee(s.className) : 0);
+        document.getElementById('feeMonthCount').textContent = String(months);
+        document.getElementById('feeTuitionAmount').textContent = fmtINR(tuition);
+        document.getElementById('feeAddonTotal').textContent = fmtINR(transport + exam + annual);
+        document.getElementById('feeDiscountAmount').textContent = `−${fmtINR(disc)}`;
+        document.getElementById('feeTotalAmount').textContent = fmtINR(total);
+      }
+
+      function bindHoldToConfirm(button, onConfirm, duration = 1200) {
+        const formStatus = document.getElementById('feeHoldStatus');
+        const progressRing = button.querySelector('.fee-hold-progress');
+        let isHolding = false;
+        let animationFrame = 0;
+        let startedAt = 0;
+        let activePointerId = null;
+        let activeKey = '';
+
+        const removeWindowBlur = () => window.removeEventListener('blur', cancelHold);
+        const resetProgress = () => {
+          button.style.setProperty('--hold-progress', '0%');
+          if (progressRing) progressRing.style.strokeDashoffset = '56.55';
+          button.classList.remove('is-holding');
+        };
+        const cancelHold = () => {
+          removeWindowBlur();
+          if (!isHolding) return;
+          isHolding = false;
+          cancelAnimationFrame(animationFrame);
+          activePointerId = null;
+          activeKey = '';
+          resetProgress();
+          formStatus.textContent = 'Hold canceled. Hold again for 1.2 seconds to confirm.';
+        };
+        const updateProgress = now => {
+          if (!isHolding) return;
+          const progress = Math.min(1, (now - startedAt) / duration);
+          button.style.setProperty('--hold-progress', `${Math.round(progress * 100)}%`);
+          if (progressRing) progressRing.style.strokeDashoffset = String(56.55 * (1 - progress));
+          if (progress >= 1) {
+            isHolding = false;
+            removeWindowBlur();
+            activePointerId = null;
+            activeKey = '';
+            button.classList.remove('is-holding');
+            formStatus.textContent = 'Confirmed. Recording payment.';
+            onConfirm();
+            return;
+          }
+          animationFrame = requestAnimationFrame(updateProgress);
+        };
+        const startHold = (event, key = '') => {
+          if (event.type === 'keydown' && event.cancelable) event.preventDefault();
+          if (button.disabled || isHolding) return;
+          if (event.type === 'pointerdown' && (!event.isPrimary || event.button !== 0)) return;
+          if (event.type === 'keydown' && event.repeat) return;
+          if (event.type === 'pointerdown') button.focus({ preventScroll: true });
+          if (event.cancelable) event.preventDefault();
+          isHolding = true;
+          activePointerId = event.type === 'pointerdown' ? event.pointerId : null;
+          activeKey = key;
+          startedAt = performance.now();
+          button.classList.add('is-holding');
+          formStatus.textContent = 'Keep holding to confirm; release to cancel.';
+          animationFrame = requestAnimationFrame(updateProgress);
+          if (activePointerId !== null) button.setPointerCapture(activePointerId);
+          else window.addEventListener('blur', cancelHold, { once: true });
+        };
+
+        button.addEventListener('pointerdown', event => startHold(event));
+        button.addEventListener('pointerup', event => {
+          if (event.pointerId === activePointerId) cancelHold();
+        });
+        button.addEventListener('pointercancel', cancelHold);
+        button.addEventListener('lostpointercapture', cancelHold);
+        button.addEventListener('keydown', event => {
+          if (event.key === ' ' || event.key === 'Enter') startHold(event, event.key);
+        });
+        button.addEventListener('keyup', event => {
+          if (activeKey && event.key === activeKey) cancelHold();
+        });
+        button.addEventListener('blur', cancelHold);
+      }
+
+      function bindFeeGlassEffects(card) {
+        const tiltButton = document.getElementById('feeTiltButton');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (feeOrientationHandler) {
+          window.removeEventListener('deviceorientation', feeOrientationHandler);
+          feeOrientationHandler = null;
+        }
+        if (reducedMotion) {
+          tiltButton.hidden = true;
+          return;
+        }
+
+        card.addEventListener('pointermove', event => {
+          if (event.pointerType === 'touch') return;
+          const bounds = card.getBoundingClientRect();
+          card.style.setProperty('--sheen-x', `${Math.round((event.clientX - bounds.left) / bounds.width * 100)}%`);
+          card.style.setProperty('--sheen-y', `${Math.round((event.clientY - bounds.top) / bounds.height * 100)}%`);
+        });
+        card.addEventListener('pointerleave', () => {
+          card.style.setProperty('--sheen-x', '50%');
+          card.style.setProperty('--sheen-y', '0%');
+        });
+
+        const supportsTilt = window.isSecureContext &&
+          'DeviceOrientationEvent' in window &&
+          window.matchMedia('(pointer: coarse)').matches;
+        tiltButton.hidden = !supportsTilt;
+        if (!supportsTilt) return;
+
+        const enableTilt = () => {
+          if (feeOrientationHandler) window.removeEventListener('deviceorientation', feeOrientationHandler);
+          feeOrientationHandler = event => {
+            if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+            const x = Math.max(0, Math.min(100, (event.gamma + 45) / 90 * 100));
+            const y = Math.max(0, Math.min(100, (event.beta + 45) / 90 * 100));
+            card.style.setProperty('--sheen-x', `${Math.round(x)}%`);
+            card.style.setProperty('--sheen-y', `${Math.round(y)}%`);
+          };
+          window.addEventListener('deviceorientation', feeOrientationHandler);
+          tiltButton.textContent = 'Tilt enabled';
+          tiltButton.disabled = true;
+          document.getElementById('feeHoldStatus').textContent = 'Device tilt enabled for the glass highlight.';
+        };
+        tiltButton.addEventListener('click', () => {
+          const orientationApi = window.DeviceOrientationEvent;
+          if (typeof orientationApi.requestPermission !== 'function') {
+            enableTilt();
+            return;
+          }
+          document.getElementById('feeHoldStatus').textContent = 'Requesting permission for device tilt…';
+          Promise.resolve().then(() => orientationApi.requestPermission()).then(permission => {
+            if (permission === 'granted') {
+              enableTilt();
+            } else {
+              document.getElementById('feeHoldStatus').textContent = 'Device tilt permission was denied; the glass remains static.';
+            }
+          }).catch(() => {
+            document.getElementById('feeHoldStatus').textContent = 'Device tilt is unavailable; the glass remains static.';
+          });
+        });
       }
 
       function refreshFeeMonths() {
@@ -2258,9 +2575,14 @@
       }
 
       function bindFeeEvents() {
+        if (feeOrientationHandler) {
+          window.removeEventListener('deviceorientation', feeOrientationHandler);
+          feeOrientationHandler = null;
+        }
         const clsFilter = document.getElementById('feeClassFilter');
         const stuSearch = document.getElementById('feeStuSearch');
         const stuSel = document.getElementById('feeStu');
+        const summaryCard = document.getElementById('feeLiveTotal');
         const updateFeeStudentOptions = () => {
           if (!stuSel) return;
           const cls = clsFilter?.value || '';
@@ -2278,9 +2600,25 @@
         if (clsFilter) clsFilter.onchange = updateFeeStudentOptions;
         if (stuSearch) stuSearch.oninput = updateFeeStudentOptions;
         if (stuSel) stuSel.onchange = refreshFeeMonths;
-        ['feeDisc', 'feeTransport', 'feeExam', 'feeAnnual'].forEach(id => {
+        ['feeDisc'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.oninput = updateFeeLiveTotal;
+        });
+        document.querySelectorAll('[data-fee-addon]').forEach(toggle => {
+          toggle.addEventListener('click', () => {
+            const pressed = toggle.getAttribute('aria-pressed') === 'true';
+            toggle.setAttribute('aria-pressed', String(!pressed));
+            toggle.querySelector('.fee-addon-indicator').textContent = pressed ? '+' : '✓';
+            updateFeeLiveTotal();
+          });
+          const amount = document.getElementById(toggle.dataset.feeAddon);
+          amount.oninput = () => {
+            if (Number(amount.value) > 0) {
+              toggle.setAttribute('aria-pressed', 'true');
+              toggle.querySelector('.fee-addon-indicator').textContent = '✓';
+            }
+            updateFeeLiveTotal();
+          };
         });
         refreshFeeMonths();
         document.getElementById('feeSelectDueMonths')?.addEventListener('click', () => {
@@ -2294,22 +2632,39 @@
         });
         const form = document.getElementById('feeForm');
         if (!form) return;
+        let holdConfirmed = false;
+        const confirmButton = document.getElementById('feeHoldConfirm');
+        bindFeeGlassEffects(summaryCard);
+        bindHoldToConfirm(confirmButton, () => {
+          holdConfirmed = true;
+          form.requestSubmit();
+        });
+        form.addEventListener('invalid', () => { holdConfirmed = false; }, true);
         form.onsubmit = async e => {
           e.preventDefault();
+          if (!holdConfirmed) {
+            showToast('Press and hold the confirmation button to record payment.', 'warning');
+            return;
+          }
+          holdConfirmed = false;
           const stuId = document.getElementById('feeStu').value;
           const s = state.students.find(x => x.id === stuId);
           if (!s) return showToast('Please add/select a student.', 'warning');
           const months = [...document.querySelectorAll('input[name="feeMonth"]:checked')].map(x => x.value);
-          const transportFee = Number(document.getElementById('feeTransport')?.value || 0);
-          const examFee = Number(document.getElementById('feeExam')?.value || 0);
-          const annualFee = Number(document.getElementById('feeAnnual')?.value || 0);
+          const rawTransportFee = Number(document.getElementById('feeTransport')?.value || 0);
+          const rawExamFee = Number(document.getElementById('feeExam')?.value || 0);
+          const rawAnnualFee = Number(document.getElementById('feeAnnual')?.value || 0);
+          const isAddonSelected = id => document.querySelector(`[data-fee-addon="${id}"]`)?.getAttribute('aria-pressed') === 'true';
+          const transportFee = isAddonSelected('feeTransport') ? rawTransportFee : 0;
+          const examFee = isAddonSelected('feeExam') ? rawExamFee : 0;
+          const annualFee = isAddonSelected('feeAnnual') ? rawAnnualFee : 0;
           const extraTotal = transportFee + examFee + annualFee;
-          if (!months.length && extraTotal <= 0) return showToast('Select at least one month or enter an extra fee.', 'warning');
           const disc = Number(document.getElementById('feeDisc').value || 0);
-          const grossAmount = classFee(s.className) * months.length + extraTotal;
-          if (![transportFee, examFee, annualFee, disc].every(value => Number.isFinite(value) && value >= 0)) {
+          if (![rawTransportFee, rawExamFee, rawAnnualFee, disc].every(value => Number.isFinite(value) && value >= 0)) {
             return showToast('Fee amounts and discount must be valid non-negative numbers.', 'warning');
           }
+          if (!months.length && extraTotal <= 0) return showToast('Select at least one month or include an add-on fee.', 'warning');
+          const grossAmount = classFee(s.className) * months.length + extraTotal;
           if (disc > grossAmount) return showToast('Discount cannot be greater than the total fee.', 'warning');
           const selectedPeriods = months.map(feePeriodKey);
           const alreadyPaidPeriods = new Set(state.fees
@@ -2319,6 +2674,8 @@
             return showToast('One or more selected months are already marked paid. Refresh and try again.', 'warning');
           }
           const amount = grossAmount - disc;
+          confirmButton.disabled = true;
+          confirmButton.setAttribute('aria-busy', 'true');
           const receiptNo = getNextReceiptNo();
           const feeId = uid('f');
           const rec = {
@@ -3399,6 +3756,10 @@
 
       // Main Render
       function render() {
+        if ((!currentUser || activeTab !== 'fees') && feeOrientationHandler) {
+          window.removeEventListener('deviceorientation', feeOrientationHandler);
+          feeOrientationHandler = null;
+        }
         applyTheme();
         if (!currentUser) return renderLogin();
 
