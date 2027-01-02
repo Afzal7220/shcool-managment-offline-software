@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#065f46" />
+  <meta name="theme-color" content="#f27b53" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -814,6 +814,206 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
+
+    /* === Soft Neumorphic (Soft UI) Full-App Theme Integration === */
+    :root {
+      --bg: #e9f2f2;
+      --surface: #edf2f2;
+      --surface-2: #e2eaea;
+      --text: #16202a;
+      --muted: #5a6a78;
+      --border: rgba(255, 255, 255, 0.55);
+      --primary: #f27b53;
+      --primary-hover: #e56a41;
+      --primary-soft: rgba(242, 123, 83, 0.14);
+      --accent: #f27b53;
+      --sidebar-bg: #edf2f2;
+      --sidebar-text: #1e293b;
+      --sidebar-muted: #64748b;
+      --radius: 18px;
+      --shadow: 8px 8px 18px #d3d9d9, -8px -8px 18px #ffffff;
+      --shadow-lg: 14px 14px 30px #cfd6d6, -14px -14px 30px #ffffff;
+      --neu-inset: inset 4px 4px 8px #d3d9d9, inset -4px -4px 8px #ffffff;
+      --neu-raised-sm: 4px 4px 10px #d3d9d9, -4px -4px 10px #ffffff;
+      --login-accent: #f27b53;
+      --login-card: #edf2f2;
+      --login-shadow-light: #ffffff;
+      --login-shadow-dark: #d3d9d9;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f161f;
+      --surface: #18212b;
+      --surface-2: #131b24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.05);
+      --primary: #ff916b;
+      --primary-hover: #ff7e52;
+      --primary-soft: rgba(255, 145, 107, 0.16);
+      --accent: #ff916b;
+      --sidebar-bg: #18212b;
+      --sidebar-text: #e2e8f0;
+      --sidebar-muted: #94a3b8;
+      --shadow: 8px 8px 18px #0c1219, -8px -8px 18px #222e3b;
+      --shadow-lg: 14px 14px 30px #0a0f15, -14px -14px 30px #243140;
+      --neu-inset: inset 4px 4px 8px #10171f, inset -4px -4px 8px #222e3b;
+      --neu-raised-sm: 4px 4px 10px #10171f, -4px -4px 10px #222e3b;
+      --login-accent: #ff916b;
+      --login-card: #18212b;
+      --login-shadow-light: #222e3b;
+      --login-shadow-dark: #10171f;
+    }
+
+    html, body {
+      background: var(--bg) !important;
+      color: var(--text);
+    }
+
+    .sidebar {
+      background: var(--sidebar-bg) !important;
+      color: var(--sidebar-text) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--shadow) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .sidebar-head {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+    }
+    .school-title { color: var(--text) !important; }
+    .school-sub { color: var(--sidebar-muted) !important; }
+    .sidebar-close {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--neu-raised-sm) !important;
+    }
+    .nav-item {
+      color: var(--sidebar-text) !important;
+      border-radius: 13px !important;
+    }
+    .nav-item:hover {
+      background: var(--surface) !important;
+      box-shadow: var(--neu-inset) !important;
+    }
+    .nav-item.active {
+      background: var(--primary) !important;
+      color: #ffffff !important;
+      box-shadow: 5px 5px 12px rgba(242, 123, 83, 0.28), -3px -3px 8px var(--login-shadow-light) !important;
+      border-color: transparent !important;
+    }
+    .sidebar-foot {
+      border-top: 1px solid rgba(148, 163, 184, 0.2) !important;
+    }
+    .btn-logout {
+      background: var(--surface) !important;
+      color: var(--danger) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      box-shadow: var(--neu-raised-sm) !important;
+    }
+    .btn-logout:hover {
+      background: var(--danger) !important;
+      color: #fff !important;
+    }
+
+    .topbar {
+      background: var(--surface) !important;
+      border-bottom: 1px solid var(--border) !important;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .card, .stat-card {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 20px !important;
+      box-shadow: var(--shadow) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .card:hover, .stat-card:hover {
+      border-color: var(--border) !important;
+      box-shadow: var(--shadow-lg) !important;
+    }
+
+    .btn {
+      background: var(--primary) !important;
+      color: #fff !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+      box-shadow: 4px 4px 10px rgba(242, 123, 83, 0.26), -3px -3px 8px var(--login-shadow-light) !important;
+    }
+    .btn:hover {
+      background: var(--primary-hover) !important;
+    }
+    .btn-outline, .btn-icon, .sync-pill {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--neu-raised-sm) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .btn-outline:hover, .btn-icon:hover, .sync-pill:hover {
+      color: var(--primary) !important;
+      box-shadow: var(--neu-inset) !important;
+    }
+    .btn-danger {
+      background: var(--danger-soft) !important;
+      color: var(--danger) !important;
+      box-shadow: var(--neu-raised-sm) !important;
+    }
+
+    input[type="text"], input[type="number"], input[type="password"], input[type="date"],
+    input[type="month"], input[type="url"], input[type="file"], select, textarea {
+      background: var(--surface) !important;
+      color: var(--text) !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+      box-shadow: var(--neu-inset) !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      box-shadow: var(--neu-inset), 0 0 0 2px var(--primary-soft) !important;
+    }
+
+    .fee-addon, .fee-summary-card {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 18px !important;
+      box-shadow: var(--shadow) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .fee-addon-toggle {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--neu-raised-sm) !important;
+    }
+    .fee-addon-toggle[aria-pressed="true"] {
+      background: var(--primary-soft) !important;
+      border-color: var(--primary) !important;
+      color: var(--primary) !important;
+      box-shadow: var(--neu-inset) !important;
+    }
+
+    th {
+      background: var(--surface-2) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .modal-box {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 24px !important;
+      box-shadow: var(--shadow-lg) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
   </style>
 </head>
 <body>
