@@ -27,6 +27,13 @@ School Manager brings key day-to-day tasks into one simple web app: keep student
   <sub>Illustrative dashboard preview — sample information, not a live-data screenshot.</sub>
 </div>
 
+### Offline sign-in
+
+<div align="center">
+  <img src="docs/login-preview.png" alt="School Manager Admin PIN sign-in screen in light mode" width="100%">
+  <sub>Current Admin PIN sign-in screen, captured in light mode.</sub>
+</div>
+
 ## Features
 
 | Module | What you can do |
@@ -51,6 +58,7 @@ School Manager brings key day-to-day tasks into one simple web app: keep student
 ### Offline use and your data
 
 - The app shell is cached by a service worker, so revisit the app after the first online load to use it offline.
+- On first launch, create a 4–6 digit Admin PIN and confirm it. The Admin PIN is stored on that device as a SHA-256 hash; after five incorrect attempts, sign-in pauses for 30 seconds. Other existing user accounts remain available from the username selector.
 - School records are stored in the browser on that device. Clearing browser data or switching devices can remove access to local records, so export and store regular JSON backups.
 - Firebase sync is optional and must be configured in Settings. It is not required for local use.
 - Use HTTPS (the hosted app already does) for service-worker and install support. Keep the browser updated.
